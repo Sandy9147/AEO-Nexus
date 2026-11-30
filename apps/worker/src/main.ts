@@ -1,13 +1,59 @@
 import { Worker } from 'bullmq';
 import Redis from 'ioredis';
+import { WorkerConfigSchema, validateConfig } from '@aeo-nexus/config';
 import { processWorkflowJob } from './processors/health.processor';
 import { processAiRunJob } from './processors/ai-run.processor';
 import { processDiscoverResearchJob } from './processors/discover-research.processor';
 import { processPlanGenerationJob } from './processors/plan-generation.processor';
 import { processWebsiteGenerationJob } from './processors/website-generation.processor';
+import * as fs from 'fs';
+import * as path from 'path';
+
+function loadEnvFile(filePath: string) {
+  if (fs.existsSync(filePath)) {
+    const lines = fs.readFileSync(filePath, 'utf-8').split('\n');
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx !== -1) {
+        const key = trimmed.slice(0, eqIdx).trim();
+        let val = trimmed.slice(eqIdx + 1).trim();
+        if (
+          (val.startsWith('"') && val.endsWith('"')) ||
+          (val.startsWith("'") && val.endsWith("'"))
+        ) {
+          val = val.slice(1, -1);
+        }
+        if (process.env[key] === undefined) {
+          process.env[key] = val;
+        }
+      }
+    }
+  }
+}
+
+// In development or test, load local .env files if present. In production/staging, do not auto-load.
+if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'staging') {
+  loadEnvFile(path.resolve(process.cwd(), '.env'));
+  loadEnvFile(path.resolve(process.cwd(), 'apps/worker/.env'));
+  loadEnvFile(path.resolve(__dirname, '../.env'));
+  loadEnvFile(path.resolve(__dirname, '../../.env'));
+  loadEnvFile(path.resolve(__dirname, '../../../.env'));
+}
 
 async function bootstrap() {
-  const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
+  // Strict pre-flight environment configuration validation before initializing Redis, BullMQ, or worker processors
+  let config: import('@aeo-nexus/config').WorkerConfig;
+  try {
+    config = validateConfig(WorkerConfigSchema, process.env);
+  } catch (error) {
+    console.error('CRITICAL: Worker startup aborted due to configuration errors.');
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
+
+  const redisUrl: string = config.REDIS_URL || 'redis://localhost:6379';
   console.log(`[Worker] Initializing AEO Nexus Background Worker against Redis: ${redisUrl}`);
 
   const connection = new Redis(redisUrl, {

@@ -58,7 +58,7 @@ export default function AppSlugPage() {
 
         {loading && (
           <div className="p-12 text-center bg-white rounded-2xl border border-slate-200">
-            <div className="inline-block animate-spin text-2xl text-[#3563F6] mb-3">⟳</div>
+            <div className="inline-block animate-spin text-2xl text-[#087F75] mb-3">⟳</div>
             <p className="text-sm font-medium text-slate-600">Loading module architecture...</p>
           </div>
         )}
@@ -79,7 +79,7 @@ export default function AppSlugPage() {
           <Card className="border-slate-200 bg-white shadow-sm space-y-6">
             <CardHeader className="space-y-3 pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-xl bg-[#EAF0FF] text-[#3563F6] text-xl flex items-center justify-center font-bold">
+                <div className="h-12 w-12 rounded-xl bg-[#EFF7F5] text-[#087F75] text-xl flex items-center justify-center font-bold">
                   ⚡
                 </div>
                 <div>

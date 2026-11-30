@@ -15,167 +15,126 @@ import {
   TableCell,
   Notification,
 } from '@aeo-nexus/ui';
+import { AdminShell } from '../components/layout/admin-shell';
 
 export default function AdminWebPage() {
   return (
-    <div className="flex min-h-screen bg-[#F7F9FC]">
-      {/* Sidebar Navigation */}
-      <aside className="w-64 border-r border-[#E2E8F0] bg-white hidden md:flex flex-col">
-        <div className="flex h-16 items-center px-6 border-b border-[#E2E8F0] gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#16A36A] text-white font-bold text-sm">
-            ADM
-          </div>
+    <AdminShell>
+      <div className="space-y-6 max-w-7xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E6EBE9]">
           <div>
-            <div className="text-sm font-bold text-[#1E293B]">Platform Admin</div>
-            <div className="text-[10px] text-[#64748B]">Governance Plane</div>
+            <h1 className="text-xl sm:text-2xl font-bold text-[#17212B]">Platform Administration</h1>
+            <p className="text-xs text-[#667085] mt-0.5">
+              Infrastructure node layout, tenant organization schema, and provider operations overview.
+            </p>
           </div>
-        </div>
-
-        <nav className="flex-1 p-4 space-y-1 text-sm font-medium text-[#64748B]">
-          <a
-            href="#"
-            className="flex items-center gap-3 px-3 py-2 rounded-lg bg-emerald-50 text-[#16A36A]"
-          >
-            🏛️ Tenant Registry
-          </a>
-          <a
-            href="#"
-            className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#F7F9FC] text-[#64748B] hover:text-[#1E293B]"
-          >
-            📜 Audit Logs
-          </a>
-          <a
-            href="#"
-            className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#F7F9FC] text-[#64748B] hover:text-[#1E293B]"
-          >
-            🔐 Security & Access
-          </a>
-          <a
-            href="#"
-            className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#F7F9FC] text-[#64748B] hover:text-[#1E293B]"
-          >
-            📊 System Telemetry
-          </a>
-        </nav>
-
-        <div className="p-4 border-t border-[#E2E8F0]">
-          <div className="text-xs font-semibold text-[#1E293B]">Platform Admin Session</div>
-          <div className="text-[10px] text-[#64748B]">Separate from Customer Auth</div>
-        </div>
-      </aside>
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b border-[#E2E8F0] bg-white flex items-center justify-between px-6">
-          <div className="flex items-center gap-4">
-            <h1 className="text-lg font-semibold text-[#1E293B]">Platform Administration</h1>
-            <Badge variant="success">Admin Role Verified</Badge>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm">
-              Export Audit Trail
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" className="border-[#E6EBE9] text-[#17212B] text-xs">
+              Export Audit Trail (Planned)
             </Button>
           </div>
-        </header>
+        </div>
 
-        <main className="flex-1 p-6 space-y-6 overflow-auto">
-          <Notification variant="info" title="Separation of Concerns">
-            Platform administration rights are strictly isolated from customer data spaces. Platform
-            admins do not have default access to customer workspace data.
-          </Notification>
+        <Notification variant="info" title="Separation of Concerns">
+          Platform administration permissions are strictly isolated from customer data spaces.
+          Platform administrators do not have access to customer tenant data.
+        </Notification>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Total Registered Tenants</CardDescription>
-                <CardTitle className="text-2xl font-bold text-[#1E293B]">432</CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-[#16A36A]">
-                100% compliant with isolation policy
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>API Gateway Health</CardDescription>
-                <CardTitle className="text-2xl font-bold text-[#16A36A]">100% Up</CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-[#64748B]">Port 4000 NestJS Backend</CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Security Incidents</CardDescription>
-                <CardTitle className="text-2xl font-bold text-[#16A36A]">0</CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-[#64748B]">Last 30 days</CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Active Database Connections</CardDescription>
-                <CardTitle className="text-2xl font-bold text-[#3563F6]">24</CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-[#64748B]">
-                Neon Serverless Pool Normal
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Tenant Organizations</CardTitle>
-              <CardDescription>
-                Active customer partitions managed under platform governance
-              </CardDescription>
+        {/* Metrics Grid (Neutral Layout Placeholders) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="border-[#E6EBE9] shadow-xs">
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs text-[#667085]">Registered Tenants</CardDescription>
+              <CardTitle className="text-2xl font-bold text-[#17212B]">--</CardTitle>
             </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Tenant ID</TableHead>
-                    <TableHead>Organization Name</TableHead>
-                    <TableHead>Isolation Mode</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <TableCell className="font-mono text-xs">org_982310fa</TableCell>
-                    <TableCell className="font-medium">Apex Global Technologies</TableCell>
-                    <TableCell>
-                      <Badge variant="primary">Row-Level Strict</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="success">Active</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="sm">
-                        Inspect
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell className="font-mono text-xs">org_441198cb</TableCell>
-                    <TableCell className="font-medium">Vanguard Creative Agency</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">Agency Multi-Seat</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="success">Active</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="sm">
-                        Inspect
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </CardContent>
+            <CardContent className="text-xs text-[#667085]">Awaiting telemetry link</CardContent>
           </Card>
-        </main>
+
+          <Card className="border-[#E6EBE9] shadow-xs">
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs text-[#667085]">API Gateway Telemetry</CardDescription>
+              <CardTitle className="text-2xl font-bold text-[#17212B]">--</CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-[#667085]">Gateway monitor pending</CardContent>
+          </Card>
+
+          <Card className="border-[#E6EBE9] shadow-xs">
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs text-[#667085]">Audit Log Entries</CardDescription>
+              <CardTitle className="text-2xl font-bold text-[#17212B]">--</CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-[#667085]">Audit log database pending</CardContent>
+          </Card>
+
+          <Card className="border-[#E6EBE9] shadow-xs">
+            <CardHeader className="pb-2">
+              <CardDescription className="text-xs text-[#667085]">Database Pool Connections</CardDescription>
+              <CardTitle className="text-2xl font-bold text-[#17212B]">--</CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-[#667085]">Pool telemetry offline</CardContent>
+          </Card>
+        </div>
+
+        {/* Tenants Table (Clearly Labeled Schema Representation) */}
+        <Card className="border-[#E6EBE9] shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-base font-bold text-[#17212B]">Tenant Organization Schema Preview</CardTitle>
+              <CardDescription className="text-xs text-[#667085]">
+                Schema representation of customer partitions managed under platform governance
+              </CardDescription>
+            </div>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FAFBFA] border border-[#E6EBE9] text-[#667085]">
+              Schema Sample
+            </span>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Sample Tenant ID</TableHead>
+                  <TableHead>Organization Name</TableHead>
+                  <TableHead>Isolation Mode</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow>
+                  <TableCell className="font-mono text-xs text-[#087F75]">tenant_sample_01</TableCell>
+                  <TableCell className="font-medium text-[#17212B]">Sample Enterprise Tenant</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">Row-Level Strict</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="success">Registered</Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="ghost" size="sm" disabled className="text-xs text-[#667085]">
+                      Preview Only
+                    </Button>
+                  </TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="font-mono text-xs text-[#087F75]">tenant_sample_02</TableCell>
+                  <TableCell className="font-medium text-[#17212B]">Sample Agency Tenant</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">Multi-Seat Agency</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="success">Registered</Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="ghost" size="sm" disabled className="text-xs text-[#667085]">
+                      Preview Only
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
-    </div>
+    </AdminShell>
   );
 }

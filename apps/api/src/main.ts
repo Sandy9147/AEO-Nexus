@@ -30,12 +30,14 @@ function loadEnvFile(filePath: string) {
   }
 }
 
-// Ensure .env is loaded in development environments
-loadEnvFile(path.resolve(process.cwd(), '.env'));
-loadEnvFile(path.resolve(process.cwd(), 'apps/api/.env'));
-loadEnvFile(path.resolve(__dirname, '../.env'));
-loadEnvFile(path.resolve(__dirname, '../../.env'));
-loadEnvFile(path.resolve(__dirname, '../../../.env'));
+// Ensure .env is loaded in development and test environments only
+if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'staging') {
+  loadEnvFile(path.resolve(process.cwd(), '.env'));
+  loadEnvFile(path.resolve(process.cwd(), 'apps/api/.env'));
+  loadEnvFile(path.resolve(__dirname, '../.env'));
+  loadEnvFile(path.resolve(__dirname, '../../.env'));
+  loadEnvFile(path.resolve(__dirname, '../../../.env'));
+}
 
 async function bootstrap() {
   const logger = new Logger('AeoNexusApi');

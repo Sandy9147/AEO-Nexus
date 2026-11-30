@@ -21,22 +21,22 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
+      'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
 
     const variants = {
-      primary: 'bg-[#3563F6] hover:bg-[#2952db] text-white focus-visible:ring-[#3563F6]',
+      primary: 'bg-[#087F75] hover:bg-[#066A63] text-white shadow-sm focus-visible:ring-[#087F75]',
       secondary:
-        'bg-[#EEF0FF] hover:bg-[#E0E5FF] text-[#6554E8] font-semibold focus-visible:ring-[#6554E8]',
+        'bg-[#EFF7F5] hover:bg-[#DCEFE9] text-[#087F75] border border-[#DCEFE9] font-medium focus-visible:ring-[#087F75]',
       outline:
-        'border border-[#E2E8F0] bg-white hover:bg-[#F7F9FC] text-[#1E293B] focus-visible:ring-[#3563F6]',
-      ghost: 'hover:bg-[#F7F9FC] text-[#64748B] hover:text-[#1E293B]',
-      danger: 'bg-red-600 hover:bg-red-700 text-white focus-visible:ring-red-600',
+        'border border-[#E6EBE9] bg-white hover:bg-[#FAFBFA] text-[#17212B] shadow-sm focus-visible:ring-[#087F75]',
+      ghost: 'hover:bg-[#EFF7F5] text-[#667085] hover:text-[#087F75]',
+      danger: 'bg-[#D9534F] hover:bg-[#C9302C] text-white shadow-sm focus-visible:ring-[#D9534F]',
     };
 
     const sizes = {
-      sm: 'h-8 px-3 text-xs',
-      md: 'h-10 px-4 text-sm',
-      lg: 'h-12 px-6 text-base',
+      sm: 'h-8 px-3 text-xs gap-1.5',
+      md: 'h-9 px-4 text-sm gap-2',
+      lg: 'h-11 px-5 text-base gap-2.5',
     };
 
     return (

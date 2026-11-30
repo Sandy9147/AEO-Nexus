@@ -23,6 +23,8 @@ class AeoNexusApp extends ConsumerWidget {
       title: 'AEO Nexus',
       debugShowCheckedModeBanner: false,
       theme: AeoNexusTheme.lightTheme,
+      darkTheme: AeoNexusTheme.darkTheme,
+      themeMode: ThemeMode.system,
       routerConfig: router,
     );
   }

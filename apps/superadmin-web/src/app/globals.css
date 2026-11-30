@@ -1,19 +1,20 @@
+@import '@aeo-nexus/ui/src/styles/theme.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --background: #F7F9FC;
-  --surface: #FFFFFF;
-  --primary: #3563F6;
-  --violet: #6554E8;
+  --background: var(--nexus-bg);
+  --surface: var(--nexus-surface);
+  --primary: var(--nexus-primary);
+  --violet: var(--nexus-primary);
 }
 
 body {
-  background-color: var(--background);
-  color: #1E293B;
+  background-color: var(--nexus-bg);
+  color: var(--nexus-text);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   margin: 0;
   padding: 0;
 }
-

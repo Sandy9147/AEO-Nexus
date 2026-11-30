@@ -1,19 +1,125 @@
+@import '@aeo-nexus/ui/src/styles/theme.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --background: #F7F9FC;
-  --surface: #FFFFFF;
-  --primary: #3563F6;
-  --violet: #6554E8;
+  --background: var(--nexus-bg);
+  --surface: var(--nexus-surface);
+  --primary: var(--nexus-primary);
+  --primary-hover: var(--nexus-primary-hover);
+  --secondary: var(--nexus-secondary);
+  --light-teal: var(--nexus-light-teal);
+  --text-main: var(--nexus-text);
+  --text-muted: var(--nexus-text-muted);
+  --border: var(--nexus-border);
 }
 
 body {
-  background-color: var(--background);
-  color: #1E293B;
+  background-color: var(--nexus-bg);
+  color: var(--nexus-text);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   margin: 0;
   padding: 0;
+  -webkit-font-smoothing: antialiased;
 }
 
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes steam-rise {
+  0% {
+    opacity: 0.2;
+    transform: translateY(0) scaleX(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: translateY(-4px) scaleX(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scaleX(1.3);
+  }
+}
+
+@keyframes pulse-subtle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes flag-wave {
+  0%, 100% {
+    transform: skewY(0deg);
+  }
+  50% {
+    transform: skewY(-4deg);
+  }
+}
+
+.animate-float {
+  animation: gentle-float 4.5s ease-in-out infinite;
+}
+
+.animate-steam {
+  animation: steam-rise 2.5s ease-in-out infinite;
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 3s ease-in-out infinite;
+}
+
+.animate-flag {
+  animation: flag-wave 2s ease-in-out infinite alternate;
+  transform-origin: left bottom;
+}
+
+@keyframes photo-shine {
+  0% {
+    transform: translateX(-100%) skewX(-15deg);
+  }
+  100% {
+    transform: translateX(200%) skewX(-15deg);
+  }
+}
+
+.animate-shimmer {
+  animation: photo-shine 2s infinite ease-in-out;
+}
+
+/* Photo card interactive animation */
+.photo-interactive {
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease;
+}
+.photo-interactive:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 20px -4px rgba(8, 127, 117, 0.12);
+}
+
+/* Custom scrollbars for clean look */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #E6EBE9;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #DCEFE9;
+}

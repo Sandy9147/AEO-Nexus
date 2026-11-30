@@ -76,6 +76,11 @@ export default function AppsCatalogPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Link href="/studios">
+              <Button size="sm" className="bg-[#087F75] hover:bg-[#06635B] text-white text-xs">
+                ✨ Explore 28 AI Studios →
+              </Button>
+            </Link>
             <Link href="/dashboard">
               <Button size="sm" variant="outline" className="text-xs">
                 ← Dashboard
@@ -95,7 +100,7 @@ export default function AppsCatalogPage() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
                   selectedCategory === cat
-                    ? 'bg-[#3563F6] text-white shadow-sm'
+                    ? 'bg-[#087F75] text-white shadow-sm'
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >

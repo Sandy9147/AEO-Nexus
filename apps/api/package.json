@@ -21,7 +21,8 @@
     "test:phase7a1": "ts-node scripts/test-phase7a1-mfa-hardening-suite.ts",
     "test:phase7a2-ops": "ts-node scripts/test-phase7a2-mfa-operational-suite.ts",
     "test:phase7a2-http": "ts-node scripts/test-phase7a2-http-integration-suite.ts",
-    "test:phase7a3": "ts-node scripts/test-phase7a3-remediation-suite.ts"
+    "test:phase7a3": "ts-node scripts/test-phase7a3-remediation-suite.ts",
+    "test:phase7b-wp1": "ts-node scripts/test-phase7b-wp1-env-validation.ts"
   },
   "dependencies": {
     "@aeo-nexus/ai": "workspace:*",

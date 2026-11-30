@@ -1,0 +1,158 @@
+/**
+ * AEO Nexus Official Global Design System CSS Tokens
+ * Source of Truth for Light and Dark Semantic Themes
+ */
+
+:root {
+  /* Canvas & Containers */
+  --nexus-bg: #FAFBFA;
+  --nexus-background: #FAFBFA;
+  --nexus-surface: #FFFFFF;
+  --nexus-card: #FFFFFF;
+  --nexus-surface-hover: #F4F6F5;
+
+  /* Brand Primary Teal */
+  --nexus-primary: #087F75;
+  --nexus-primary-hover: #066A63;
+  --nexus-primary-pressed: #055B55;
+  --nexus-primary-fg: #FFFFFF;
+  --nexus-primary-foreground: #FFFFFF;
+
+  /* Secondary Mint Accent */
+  --nexus-secondary: #DCEFE9;
+  --nexus-mint: #DCEFE9;
+  --nexus-secondary-hover: #CBE5DE;
+  --nexus-secondary-fg: #065A52;
+  --nexus-mint-fg: #065A52;
+  --nexus-light-teal: #EFF7F5;
+
+  /* Typography */
+  --nexus-text: #17212B;
+  --nexus-text-primary: #17212B;
+  --nexus-text-muted: #667085;
+  --nexus-text-secondary: #667085;
+  --nexus-text-tertiary: #94A3B8;
+
+  /* Borders & Dividers */
+  --nexus-border: #E6EBE9;
+  --nexus-border-strong: #D0D7D4;
+  --nexus-border-focus: #087F75;
+
+  /* Functional Status Accents */
+  --nexus-accent: #3B82F6;
+  --nexus-accent-fg: #FFFFFF;
+  --nexus-accent-muted: #EFF6FF;
+
+  --nexus-success: #16865D;
+  --nexus-success-fg: #FFFFFF;
+  --nexus-success-muted: #ECFDF5;
+
+  --nexus-warning: #D99A32;
+  --nexus-warning-fg: #17212B;
+  --nexus-warning-muted: #FFFBEB;
+
+  --nexus-danger: #D9534F;
+  --nexus-danger-hover: #C9302C;
+  --nexus-danger-fg: #FFFFFF;
+  --nexus-danger-muted: #FEF2F2;
+
+  /* Disabled State */
+  --nexus-disabled-bg: #F1F5F9;
+  --nexus-disabled-text: #94A3B8;
+  --nexus-disabled-border: #E2E8F0;
+
+  /* Backward Compatibility Aliases */
+  --background: var(--nexus-bg);
+  --surface: var(--nexus-surface);
+  --primary: var(--nexus-primary);
+  --primary-hover: var(--nexus-primary-hover);
+  --secondary: var(--nexus-secondary);
+  --light-teal: var(--nexus-light-teal);
+  --text-main: var(--nexus-text);
+  --text-muted: var(--nexus-text-muted);
+  --border: var(--nexus-border);
+  --violet: var(--nexus-primary);
+}
+
+.dark {
+  /* Canvas & Containers (Dark) */
+  --nexus-bg: #0E141B;
+  --nexus-background: #0E141B;
+  --nexus-surface: #161F28;
+  --nexus-card: #161F28;
+  --nexus-surface-hover: #1E2934;
+
+  /* Brand Primary Teal (Dark) */
+  --nexus-primary: #0EA497;
+  --nexus-primary-hover: #087F75;
+  --nexus-primary-pressed: #066A63;
+  --nexus-primary-fg: #0E141B;
+  --nexus-primary-foreground: #0E141B;
+
+  /* Secondary Mint Accent (Dark) */
+  --nexus-secondary: #173330;
+  --nexus-mint: #173330;
+  --nexus-secondary-hover: #1E4440;
+  --nexus-secondary-fg: #34D399;
+  --nexus-mint-fg: #34D399;
+  --nexus-light-teal: #1A2932;
+
+  /* Typography (Dark) */
+  --nexus-text: #F1F5F9;
+  --nexus-text-primary: #F1F5F9;
+  --nexus-text-muted: #94A3B8;
+  --nexus-text-secondary: #94A3B8;
+  --nexus-text-tertiary: #64748B;
+
+  /* Borders & Dividers (Dark) */
+  --nexus-border: #22303E;
+  --nexus-border-strong: #2E3E50;
+  --nexus-border-focus: #0EA497;
+
+  /* Functional Status Accents (Dark) */
+  --nexus-accent: #60A5FA;
+  --nexus-accent-fg: #0E141B;
+  --nexus-accent-muted: #1E293B;
+
+  --nexus-success: #34D399;
+  --nexus-success-fg: #0E141B;
+  --nexus-success-muted: #064E3B;
+
+  --nexus-warning: #FBBF24;
+  --nexus-warning-fg: #0E141B;
+  --nexus-warning-muted: #451A03;
+
+  --nexus-danger: #F87171;
+  --nexus-danger-hover: #EF4444;
+  --nexus-danger-fg: #0E141B;
+  --nexus-danger-muted: #450A0A;
+
+  /* Disabled State (Dark) */
+  --nexus-disabled-bg: #1E293B;
+  --nexus-disabled-text: #64748B;
+  --nexus-disabled-border: #334155;
+
+  /* Backward Compatibility Aliases (Dark) */
+  --background: var(--nexus-bg);
+  --surface: var(--nexus-surface);
+  --primary: var(--nexus-primary);
+  --primary-hover: var(--nexus-primary-hover);
+  --secondary: var(--nexus-secondary);
+  --light-teal: var(--nexus-light-teal);
+  --text-main: var(--nexus-text);
+  --text-muted: var(--nexus-text-muted);
+  --border: var(--nexus-border);
+  --violet: var(--nexus-primary);
+}
+
+/* Reduced Motion Override for Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

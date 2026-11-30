@@ -16,17 +16,17 @@ export function Notification({
   ...props
 }: NotificationProps) {
   const variants = {
-    info: 'bg-[#EAF0FF] border-[#3563F6]/30 text-[#1E293B]',
-    success: 'bg-emerald-50 border-emerald-300 text-emerald-950',
-    warning: 'bg-amber-50 border-amber-300 text-amber-950',
-    danger: 'bg-red-50 border-red-300 text-red-950',
+    info: 'bg-[#EFF7F5] border-[#DCEFE9] text-[#17212B]',
+    success: 'bg-[#ECFDF5] border-[#A7F3D0] text-[#16865D]',
+    warning: 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]',
+    danger: 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]',
   };
 
   const badgeColors = {
-    info: 'text-[#3563F6]',
-    success: 'text-[#16A36A]',
-    warning: 'text-[#E59A27]',
-    danger: 'text-red-600',
+    info: 'text-[#087F75]',
+    success: 'text-[#16865D]',
+    warning: 'text-[#D99A32]',
+    danger: 'text-[#D9534F]',
   };
 
   return (
