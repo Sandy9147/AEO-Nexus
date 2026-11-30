@@ -19,18 +19,21 @@ export interface ConversationalTemplateProps {
   initialPromptStarters?: string[];
 }
 
+interface TraceEvent {
+  action: string;
+  toolCall: string;
+  observation: string;
+  result: string;
+  approvalStatus: 'Not Required' | 'Approved' | 'Pending Review';
+  status: 'Sample Preview' | 'Pending' | 'Error';
+}
+
 interface MessageItem {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   timestamp: string;
-  trace?: {
-    action: string;
-    toolCall: string;
-    observation: string;
-    result: string;
-    approvalStatus: 'Not Required' | 'Approved' | 'Pending Review';
-  };
+  trace?: TraceEvent;
 }
 
 export function ConversationalWorkspaceTemplate({
@@ -45,7 +48,7 @@ export function ConversationalWorkspaceTemplate({
     {
       id: 'welcome',
       role: 'assistant',
-      content: `Welcome to **${studio.name}**.\n\nThis workspace is currently in **${studio.status.toUpperCase()}** status. Real-time foundation model streaming connects in subsequent development waves. You can test prompt composition, trace inspection, and session export below.`,
+      content: `Welcome to **${studio.name}**.\n\nThis workspace is currently in **${studio.status.toUpperCase()}** status. Real-time foundation model streaming connects in subsequent development waves. You can test prompt composition, trace schema inspection, and session export below.`,
       timestamp: 'Session Initialized',
     },
   ]);
@@ -73,11 +76,12 @@ export function ConversationalWorkspaceTemplate({
       content: `**[Template Preview]** Prompt received: \`${userText}\`\n\n*Live model streaming and autonomous reasoning engines are in active development (Wave 1 MVP).* Check the **Execution Trace** tab to inspect the planned tool execution telemetry schema.`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       trace: {
-        action: 'scoped_prompt_evaluation',
-        toolCall: `evaluate_prompt(query="${userText.substring(0, 40)}...")`,
-        observation: 'Prompt validated against input schema. Engine integration scheduled.',
-        result: 'Ready for provider streaming pipeline',
-        approvalStatus: 'Not Required',
+        action: 'Sample Action Preview',
+        toolCall: `sample_tool_call(query="${userText.substring(0, 36)}...")`,
+        observation: 'Sample observation schema (frontend preview only — no actual execution).',
+        result: 'Sample result format (awaiting provider connection)',
+        approvalStatus: 'Pending Review',
+        status: 'Sample Preview',
       },
     };
 
@@ -251,50 +255,67 @@ export function ConversationalWorkspaceTemplate({
         </div>
       )}
 
-      {/* Execution Trace Tab (Structured Trace Without Private Model CoT) */}
+      {/* Execution Trace Tab (Sample Execution Trace Preview Schema) */}
       {activeTab === 'Execution Trace' && (
         <div className="flex-1 overflow-y-auto max-w-4xl w-full mx-auto p-4 sm:p-6 space-y-4">
           <div className="p-4 bg-white border border-[#E6EBE9] rounded-2xl shadow-xs space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#17212B]">
-              <Terminal className="w-4 h-4 text-[#087F75]" />
-              <span>Autonomous Execution Trace Telemetry</span>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#17212B]">
+                <Terminal className="w-4 h-4 text-[#087F75]" />
+                <span>Sample Execution Trace (Trace Preview)</span>
+              </div>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EFF7F5] border border-[#DCEFE9] text-[#087F75] font-semibold">
+                Illustrative Schema
+              </span>
             </div>
-            <p className="text-xs text-[#667085]">
-              In accordance with AI governance rules, private internal chain-of-thought is never rendered.
-              Instead, structured execution steps, tool invocations, observations, and human approval checkpoints are recorded.
+            <p className="text-xs text-[#667085] leading-relaxed">
+              <strong>Illustrative Frontend Data:</strong> The entries below represent the observable execution trace schema
+              designed for future autonomous agent and tool invocation telemetry. No actual foundation model or tool call was executed.
+              In accordance with AI governance rules, private internal chain-of-thought is never recorded or exposed.
             </p>
           </div>
 
           <div className="space-y-3">
-            {messages
-              .filter((m) => m.trace)
-              .map((m, idx) => (
-                <div key={idx} className="bg-white border border-[#E6EBE9] rounded-2xl p-4 shadow-xs space-y-3 text-xs">
-                  <div className="flex items-center justify-between pb-2 border-b border-[#E6EBE9]">
-                    <span className="font-semibold text-[#087F75]">Step {idx + 1}: {m.trace?.action}</span>
-                    <span className="text-[11px] text-[#667085]">{m.timestamp}</span>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                    <div className="p-2.5 bg-[#FAFBFA] rounded-xl border border-[#E6EBE9]">
-                      <span className="text-[10px] font-bold text-[#667085] uppercase">Tool Call</span>
-                      <p className="font-mono text-[11px] text-[#17212B] mt-0.5">{m.trace?.toolCall}</p>
+            {messages.filter((m) => m.trace).length === 0 ? (
+              <div className="p-8 text-center bg-white border border-[#E6EBE9] rounded-2xl text-xs text-[#667085]">
+                No trace entries recorded yet. Send a prompt in the <strong>Conversation</strong> tab to inspect a sample trace preview.
+              </div>
+            ) : (
+              messages
+                .filter((m) => m.trace)
+                .map((m, idx) => (
+                  <div key={idx} className="bg-white border border-[#E6EBE9] rounded-2xl p-4 shadow-xs space-y-3 text-xs">
+                    <div className="flex items-center justify-between pb-2 border-b border-[#E6EBE9]">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-[#087F75]">Step {idx + 1}: {m.trace?.action}</span>
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-800 font-medium">
+                          {m.trace?.status}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-[#667085]">{m.timestamp}</span>
                     </div>
-                    <div className="p-2.5 bg-[#FAFBFA] rounded-xl border border-[#E6EBE9]">
-                      <span className="text-[10px] font-bold text-[#667085] uppercase">Observation</span>
-                      <p className="text-[11px] text-[#17212B] mt-0.5">{m.trace?.observation}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                      <div className="p-2.5 bg-[#FAFBFA] rounded-xl border border-[#E6EBE9]">
+                        <span className="text-[10px] font-bold text-[#667085] uppercase">Tool Call</span>
+                        <p className="font-mono text-[11px] text-[#17212B] mt-0.5">{m.trace?.toolCall}</p>
+                      </div>
+                      <div className="p-2.5 bg-[#FAFBFA] rounded-xl border border-[#E6EBE9]">
+                        <span className="text-[10px] font-bold text-[#667085] uppercase">Observation</span>
+                        <p className="text-[11px] text-[#17212B] mt-0.5">{m.trace?.observation}</p>
+                      </div>
+                    </div>
+                    <div className="p-2.5 bg-[#EFF7F5] rounded-xl border border-[#DCEFE9] flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] font-bold text-[#087F75] uppercase">Result</span>
+                        <p className="text-xs text-[#17212B]">{m.trace?.result}</p>
+                      </div>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#DCEFE9] text-[#087F75] font-semibold">
+                        Approval: {m.trace?.approvalStatus}
+                      </span>
                     </div>
                   </div>
-                  <div className="p-2.5 bg-[#EFF7F5] rounded-xl border border-[#DCEFE9] flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-bold text-[#087F75] uppercase">Result</span>
-                      <p className="text-xs text-[#17212B]">{m.trace?.result}</p>
-                    </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#DCEFE9] text-[#087F75] font-semibold">
-                      Approval: {m.trace?.approvalStatus}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                ))
+            )}
           </div>
         </div>
       )}

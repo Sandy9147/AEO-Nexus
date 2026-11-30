@@ -24,7 +24,7 @@ export default function AppsCatalogPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeToolModal, setActiveToolModal] = useState<AppCatalogItemDto | null>(null);
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
   useEffect(() => {
     const fetchCatalog = async () => {

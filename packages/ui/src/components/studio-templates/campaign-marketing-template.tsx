@@ -27,6 +27,7 @@ export function CampaignMarketingWorkspaceTemplate({
     'Consolidate multiple fragmented AI toolchains into 28 purpose-built studios under a single unified credit ledger.'
   );
   const [copied, setCopied] = React.useState(false);
+  const [notification, setNotification] = React.useState<string | null>(null);
 
   const handleCopy = () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -34,6 +35,12 @@ export function CampaignMarketingWorkspaceTemplate({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
+  };
+
+  const handleNewCampaign = () => {
+    setHeadline('New Campaign: Strategic Omnichannel Launch');
+    setCopyText('');
+    setNotification('Initialized new local campaign draft in preview mode.');
   };
 
   return (
@@ -44,7 +51,9 @@ export function CampaignMarketingWorkspaceTemplate({
         onTabChange={setActiveTab}
         tabs={['Campaign Creatives', 'Target Audience & Channels', 'Budget Allocation']}
         onActionClick={(actionId) => {
-          if (actionId === 'export-ads' || actionId === 'new-campaign') {
+          if (actionId === 'new-campaign') {
+            handleNewCampaign();
+          } else if (actionId === 'export-ads') {
             handleCopy();
           }
         }}
@@ -62,6 +71,19 @@ export function CampaignMarketingWorkspaceTemplate({
           Status: {studio.status.toUpperCase()}
         </span>
       </div>
+
+      {notification && (
+        <div className="mx-4 sm:mx-6 mt-4 p-3 bg-white border border-[#DCEFE9] rounded-xl text-xs text-[#087F75] flex items-center justify-between shadow-xs">
+          <span>{notification}</span>
+          <button
+            type="button"
+            onClick={() => setNotification(null)}
+            className="text-[11px] font-semibold hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Main Campaign Layout */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-5xl mx-auto w-full space-y-6">

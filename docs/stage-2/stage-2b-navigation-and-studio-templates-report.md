@@ -1,11 +1,11 @@
 # AEO Nexus — Stage 2B Implementation & Remediation Report
-## Global Navigation Shells & 28 Studio Workspace Template Quality Gate
+## Global Navigation Shells & 28 Studio Workspace Template Quality Gate Closure
 
 **Repository:** `Sandy9147/AEO-Nexus`  
 **Branch:** `master`  
 **Stage:** Stage 2B — Global Navigation Shells & Studio Workspace Templates  
 **Date:** December 1, 2026  
-**Status:** Remediated, Source-Verified & Quality Gate Passed  
+**Status:** Remediated & Source-Verified; Awaiting Final Independent Review & Approval
 
 ---
 
@@ -13,13 +13,29 @@
 
 Stage 2B establishes the foundational navigation shells, canonical studio registry, and eight ergonomic workspace templates across all five web applications and mobile clients in the AEO Nexus ecosystem.
 
-Following rigorous source-level quality audit, this stage underwent complete remediation to eliminate mock claims, synchronize classifications with Stage 1 taxonomy, and establish source-level integrity:
-1. **Canonical 28-Studio Registry (`packages/ui/src/studios/studio-registry.ts`)**: Reconciled strictly against Stage 1 blueprints (`STAGE-1-DOC-03` and `STAGE-1-DOC-04`). Reconciled pillar counts (Creation: 12, Intelligence & Research: 4, Operations & Business OS: 7, Agents & Automation: 3, Developer & Integration: 2). Studio statuses are strictly honest: `available: 0` (no backend engine connected in Stage 2B), `preview: 7` (MVP studios with UI shell), and `planned: 21` (roadmap specifications). Unsupported AI engine lists and credit claims were explicitly labeled as planned estimates.
-2. **Automated Registry Unit Test Suite (`packages/ui/src/studios/studio-registry.test.ts`)**: 11 unit tests verifying studio counts, uniqueness of IDs and slugs, route formatting, template assignments, pillar distributions, metadata completeness, and lookup helpers.
-3. **Customer Navigation Shell (`apps/customer-web/src/components/layout/customer-shell.tsx`)**: Replaced hardcoded demo persona ("Sarah M.", "Acme Marketing") with dynamic auth/workspace context hydration and graceful neutral fallbacks. Replaced faux-dropdowns with real routes (`/plan`, `/assets`, `/pricing`). Replaced disruptive browser `alert()` with an accessible modal dialog. Removed destructive `window.location.reload()` on workspace switch. Implemented real `/auth/logout` API endpoint integration.
-4. **Studio Discovery Catalog & Dynamic Routes (`apps/customer-web/src/app/studios/`)**: Removed unverified marketing claims (e.g. "100% Unified Ledger"). Dynamic pillar counts and status filters derived straight from the canonical registry.
-5. **Eight Ergonomic Studio Workspace Templates (`packages/ui/src/components/studio-templates/`)**: Audited all templates to remove fabricated AI generation outputs, fake deployments, fake live execution logs, and fake ROI/domain authority scores. Implemented functional interactive UI (real Markdown formatting & live text metrics, download `.md`, responsive viewport resizing, local Kanban task creation, clipboard copy) and an unredacted structured Execution Trace tab (Action, Tool Call, Observation, Result, Approval, Error) without exposing private model chain-of-thought.
-6. **Agency, Admin, and SuperAdmin Shells & Dashboards**: Removed fabricated client counts, 99.98% SLA, 100% compliant badge, and live infrastructure telemetry. Replaced with neutral layout placeholders `--` and sample schema preview notices.
+Following comprehensive source review against the GitHub master branch, this report codifies the final source-level remediations:
+1. **Canonical 28-Studio Registry (`packages/ui/src/studios/studio-registry.ts`)**: Reconciled strictly against Stage 1 blueprints (`STAGE-1-DOC-03` and `STAGE-1-DOC-04`). Reconciled pillar counts matching the canonical `StudioPillar` TypeScript union:
+   - `'Creation'`: 12
+   - `'Intelligence & Research'`: 4
+   - `'Operations & Business OS'`: 7
+   - `'Agents & Automation'`: 3
+   - `'Developer & Integration'`: 2
+   - Total: 28 studios.
+2. **Implementation Status Truthfulness**:
+   - `available`: **0** (No studio has a completed, end-to-end backend streaming engine connected in Stage 2B).
+   - `preview`: **7** (`ai-chat`, `ai-writing`, `ai-research`, `seo-aeo`, `business-os`, `productivity`, `ai-agents`).
+   - `planned`: **21** (Roadmap wave specifications).
+3. **Canonical Field Names**: Explicitly retains and documents actual registry interface properties (`supportedEngines` and `defaultCreditsCost`), avoiding obsolete planned field aliases.
+4. **Automated Unit Test Suite (`packages/ui/src/studios/studio-registry.test.ts`)**: 13 unit tests verifying studio counts, uniqueness of IDs and slugs, route formatting, template assignments, pillar distributions, exact 0/7/21 status counts, explicit matching of the 7 preview slugs, metadata completeness, and lookup helpers.
+5. **Template Loading Architecture (`packages/ui/src/components/studio-templates/index.tsx`)**: Templates are statically imported and dispatched within `@aeo-nexus/ui`, wrapped in an accessible `TemplateErrorBoundary`. Because `@aeo-nexus/ui` is a shared source library directly transpiled by Next.js applications rather than a standalone bundled package, dynamic code-splitting is deferred to application route boundaries (e.g. Next.js page routes in `apps/customer-web`). This avoids server/client component boundary conflicts and satisfies monorepo typechecking.
+6. **Remediated Template Actions & Execution Trace**:
+   - `conversational-template.tsx`: Clearly labeled as `Sample Execution Trace (Trace Preview)` with an explicit disclaimer that entries represent illustrative frontend preview data rather than real recorded execution. Observable events include Action, Tool call, Observation, Result, Approval status, and Status.
+   - `workflow-template.tsx`: Labeled as `Validate Node Graph (Preview)`; the contextual action is labeled `Preview Validation` (actionId: `test-workflow`). Reports blueprint graph node counts and explains that cycle detection, graph compilation, and BullMQ worker execution connect in Wave 2. Separated `New Workflow` from graph validation.
+   - `business-management-template.tsx`: Initial Kanban tasks are explicitly labeled as `[Sample Data]`. Local task creation functions in local component state with an explicit notice that tasks are not persisted to a backend database.
+   - `campaign-marketing-template.tsx`: Separated `New Campaign` draft creation from the clipboard-copy action.
+   - `research-intelligence-template.tsx`: `Run Investigation` is labeled `Preview Investigation Schema`; query preview explicitly notes that live web crawling connects in MVP release and that no external queries were executed.
+7. **API Base URL Consistency**: Fixed customer API client (`apps/customer-web/src/lib/api.ts`) and all customer web pages to default to `http://localhost:4000` (matching the NestJS API default port 4000 and `packages/config/src/index.ts`), eliminating the erroneous `http://localhost:3000` fallback that previously targeted `public-web`.
+8. **Independent Review Status**: Distinguishes source-verified findings from automated checks reported by the implementation agent; awaits independent sign-off before Stage 2B closure is finalized.
 
 ---
 
@@ -35,7 +51,7 @@ Before and throughout all remediation operations, strict Git working-tree safety
 - **Mobile Theme & Tests**: `apps/mobile/lib/src/theme/app_theme.dart` and `apps/mobile/test/theme_test.dart`.
 
 ### Confirmation of Safety Rules
-- **No Git Commits or Pushes**: Zero Git commits (`git commit`) and zero remote pushes (`git push`) were performed.
+- **No Git Commits or Pushes**: Zero Git commits (`git commit`) and zero remote pushes (`git push`) were performed during this remediation turn.
 - **No Destructive Operations**: `git reset`, `git clean`, `git checkout .`, and `git add .` were strictly avoided.
 - **Scope Restriction**: No backend generation engines, database migrations, billing ledger transactions, or authentication business logic were altered.
 
@@ -47,13 +63,30 @@ The canonical registry is codified in `packages/ui/src/studios/studio-registry.t
 
 ```typescript
 export type StudioPillar =
-  | 'creation'
-  | 'intelligence-research'
-  | 'operations-business-os'
-  | 'agents-automation'
-  | 'developer-integration';
+  | 'Creation'
+  | 'Intelligence & Research'
+  | 'Operations & Business OS'
+  | 'Agents & Automation'
+  | 'Developer & Integration';
+
+export type WorkspaceTemplateType =
+  | 'conversational'           // Template A
+  | 'creative-generation'      // Template B
+  | 'editor'                   // Template C
+  | 'builder'                  // Template D
+  | 'research-intelligence'    // Template E
+  | 'campaign-marketing'       // Template F
+  | 'workflow'                 // Template G
+  | 'business-management';     // Template H
 
 export type StudioStatus = 'available' | 'preview' | 'planned';
+
+export interface StudioContextualAction {
+  label: string;
+  actionId: string;
+  primary?: boolean;
+  icon?: string;
+}
 
 export interface StudioDefinition {
   id: string;
@@ -68,45 +101,58 @@ export interface StudioDefinition {
   route: string;
   status: StudioStatus;
   badge?: string;
-  plannedEngines: string[];
-  keyFeatures: string[];
+  supportedEngines: string[]; // Planned / target foundation engines
+  keyFeatures: string[];      // Planned / targeted studio features
   contextualActions: StudioContextualAction[];
-  estimatedCreditsCost: string;
+  defaultCreditsCost: string; // Estimated credit cost per operation
 }
 ```
 
 ### Complete 28-Studio Matrix
 
-| # | Studio Slug | Studio Name | Strategic Pillar | Workspace Template | Planned Engines (Target) | Estimated Cost | Implementation Status |
+| # | Studio Slug | Studio Name | Strategic Pillar | Workspace Template | Supported Engines (Target) | Default Credits Cost | Implementation Status |
 |---|---|---|---|---|---|---|---|
-| 1 | `ai-chat` | AI Chat Studio | Creation | Template A (Conversational) | GPT-4o, Claude 3.5 Sonnet, Gemini 1.5 Pro | 1 Credit / Turn (Est.) | Preview (MVP) |
-| 2 | `ai-writing` | AI Writing & Copy Studio | Creation | Template C (Editor) | Claude 3.5 Sonnet, GPT-4o, Mistral Large | 2 Credits / Generation (Est.) | Preview (MVP) |
-| 3 | `ai-image` | AI Image & Visual Studio | Creation | Template B (Creative Generation) | FLUX.1 Pro, Midjourney v6, SD 3.5 | 4 Credits / Image (Est.) | Preview (MVP) |
-| 4 | `ai-video` | AI Video Production Studio | Creation | Template B (Creative Generation) | Runway Gen-3, Luma Dream Machine, Kling | 12 Credits / Video (Est.) | Preview (MVP) |
-| 5 | `ai-voice` | AI Voice & Speech Studio | Creation | Template B (Creative Generation) | ElevenLabs Multilingual v2, Whisper Large | 3 Credits / Minute (Est.) | Preview (MVP) |
-| 6 | `ai-design` | AI Design & UI Studio | Creation | Template C (Editor) | Canvas Engine, Vector AI, Tailwind Gen | 3 Credits / Canvas (Est.) | Planned (Wave 2) |
-| 7 | `ai-website` | AI Website Builder Studio | Creation | Template D (Builder) | Next.js Engine, Tailwind Gen, SEO Synthesizer | 10 Credits / Site (Est.) | Planned (Wave 2) |
-| 8 | `ai-app` | AI App Builder Studio | Creation | Template D (Builder) | Fullstack Engine, Flutter Gen, NestJS Synthesizer | 15 Credits / Project (Est.) | Planned (Wave 3) |
-| 9 | `ai-book` | AI Book & Longform Studio | Creation | Template C (Editor) | Claude 3.5 Sonnet (200k), Long-form Synthesizer | 5 Credits / Chapter (Est.) | Planned (Wave 3) |
-| 10 | `ai-document` | AI Document Studio | Creation | Template C (Editor) | Document AI, PDF Synthesizer, Markdown Engine | 2 Credits / Doc (Est.) | Planned (Wave 2) |
-| 11 | `video-repurposing` | Video Repurposing Studio | Creation | Template F (Campaign & Marketing) | Whisper Diarization, Auto-Clipper, FFmpeg Cloud | 8 Credits / Video (Est.) | Planned (Wave 2) |
-| 12 | `personal-creation` | Personal Creation Studio | Creation | Template B (Creative Generation) | Multi-modal Creator, Avatar Engine | 2 Credits / Asset (Est.) | Planned (Wave 3) |
-| 13 | `ai-research` | AI Deep Research Studio | Intelligence & Research | Template E (Research & Intelligence) | Perplexity Sonar, Gemini 1.5 Pro, DeepScholar | 5 Credits / Report (Est.) | Planned (Wave 2) |
-| 14 | `seo-aeo` | SEO & AEO Intelligence Studio | Intelligence & Research | Template E (Research & Intelligence) | Answer Engine Crawler, Search Indexer | 4 Credits / Audit (Est.) | Planned (Wave 2) |
-| 15 | `data-analytics` | Data & Analytics Studio | Intelligence & Research | Template E (Research & Intelligence) | SQL Synthesizer, Python Sandbox, Chart AI | 3 Credits / Query (Est.) | Planned (Wave 3) |
-| 16 | `learning-lms` | Learning & LMS Studio | Intelligence & Research | Template H (Business Management) | Curriculum Synthesizer, Quiz Gen, Audio Narrator | 4 Credits / Course (Est.) | Planned (Wave 3) |
-| 17 | `business-os` | Business OS Core Studio | Operations & Business OS | Template H (Business Management) | ERP Engine, Ledger AI, Compliance Orchestrator | Base Plan Included | Preview (MVP) |
-| 18 | `sales-crm` | Sales & CRM Studio | Operations & Business OS | Template H (Business Management) | CRM Engine, Lead Scorer, Deal Forecaster | Base Plan Included | Planned (Wave 2) |
-| 19 | `marketing-advertising` | Marketing & Advertising Studio | Operations & Business OS | Template F (Campaign & Marketing) | Ad Copy Engine, Budget Optimizer, Multi-channel AI | 4 Credits / Campaign (Est.) | Planned (Wave 2) |
-| 20 | `social-media` | Social Media Studio | Operations & Business OS | Template F (Campaign & Marketing) | Social Planner, Content Repurposer, Auto-Scheduler | 3 Credits / Calendar (Est.) | Planned (Wave 2) |
-| 21 | `productivity` | Personal Productivity Studio | Operations & Business OS | Template G (Workflow) | Calendar AI, Task Prioritizer, Note Summarizer | Base Plan Included | Planned (Wave 3) |
-| 22 | `communication` | Unified Communication Studio | Operations & Business OS | Template A (Conversational) | Omnichannel Mail & SMS Gateway, Draft AI | 1 Credit / Message (Est.) | Planned (Wave 3) |
-| 23 | `ecommerce` | E-Commerce Studio | Operations & Business OS | Template H (Business Management) | Catalog AI, Dynamic Pricing, Inventory Forecaster | Base Plan Included | Planned (Wave 3) |
-| 24 | `chatbot` | Conversational Chatbot Studio | Agents & Automation | Template A (Conversational) | Multi-tenant Bot Runtime, RAG Vector Index | 1 Credit / 20 Chats (Est.) | Planned (Wave 2) |
-| 25 | `ai-agents` | Autonomous Agents Studio | Agents & Automation | Template A (Conversational) | AutoGPT Core, ReAct Agent Runtime, LangGraph | 6 Credits / Agent Task (Est.) | Preview (MVP) |
-| 26 | `automation` | Automation & Workflows Studio | Agents & Automation | Template G (Workflow) | Temporal Node, BullMQ Engine, Webhook Broker | 1 Credit / 10 Runs (Est.) | Planned (Wave 2) |
-| 27 | `developer-studio` | Developer Studio & Sandbox | Developer & Integration | Template D (Builder) | Monaco Editor, Docker Runner, Sandbox VM | 5 Credits / Hour VM (Est.) | Planned (Wave 3) |
-| 28 | `integration-api` | Integration & API Studio | Developer & Integration | Template G (Workflow) | API Gateway, Webhook Signer, OAuth Broker | Base Plan Included | Planned (Wave 2) |
+| 1 | `ai-chat` | AI Chat Studio | Creation | Template A (Conversational) | GPT-4o, Claude 3.5 Sonnet, Gemini 1.5 Pro | 1 Credit / Turn | Preview |
+| 2 | `ai-writing` | AI Writing & Copy Studio | Creation | Template C (Editor) | Claude 3.5 Sonnet, GPT-4o, Mistral Large | 2 Credits / Generation | Preview |
+| 3 | `ai-image` | AI Image & Visual Studio | Creation | Template B (Creative Generation) | FLUX.1 Pro, Midjourney v6, SD 3.5 | 4 Credits / Image | Planned |
+| 4 | `ai-video` | AI Video Production Studio | Creation | Template B (Creative Generation) | Runway Gen-3, Luma Dream Machine, Kling | 12 Credits / Video | Planned |
+| 5 | `ai-voice` | AI Voice & Speech Studio | Creation | Template B (Creative Generation) | ElevenLabs Multilingual v2, Whisper Large | 3 Credits / Minute | Planned |
+| 6 | `ai-design` | AI Design & UI Studio | Creation | Template C (Editor) | Canvas Engine, Vector AI, Tailwind Gen | 3 Credits / Canvas | Planned |
+| 7 | `ai-website` | AI Website Builder Studio | Creation | Template D (Builder) | Next.js Engine, Tailwind Gen, SEO Synthesizer | 10 Credits / Site | Planned |
+| 8 | `ai-app` | AI App Builder Studio | Creation | Template D (Builder) | Fullstack Engine, Flutter Gen, NestJS Synthesizer | 15 Credits / Project | Planned |
+| 9 | `ai-book` | AI Book & Longform Studio | Creation | Template C (Editor) | Claude 3.5 Sonnet (200k), Long-form Synthesizer | 5 Credits / Chapter | Planned |
+| 10 | `ai-document` | AI Document Studio | Creation | Template C (Editor) | Document AI, PDF Synthesizer, Markdown Engine | 2 Credits / Doc | Planned |
+| 11 | `video-repurposing` | Video Repurposing Studio | Creation | Template F (Campaign & Marketing) | Whisper Diarization, Auto-Clipper, FFmpeg Cloud | 8 Credits / Video | Planned |
+| 12 | `personal-creation` | Personal Creation Studio | Creation | Template B (Creative Generation) | Multi-modal Creator, Avatar Engine | 2 Credits / Asset | Planned |
+| 13 | `ai-research` | AI Deep Research Studio | Intelligence & Research | Template E (Research & Intelligence) | Perplexity Sonar, Gemini 1.5 Pro, DeepScholar | 5 Credits / Report | Preview |
+| 14 | `seo-aeo` | SEO & AEO Intelligence Studio | Intelligence & Research | Template E (Research & Intelligence) | Answer Engine Crawler, Search Indexer | 4 Credits / Audit | Preview |
+| 15 | `data-analytics` | Data & Analytics Studio | Intelligence & Research | Template E (Research & Intelligence) | SQL Synthesizer, Python Sandbox, Chart AI | 3 Credits / Query | Planned |
+| 16 | `learning-lms` | Learning & LMS Studio | Intelligence & Research | Template H (Business Management) | Curriculum Synthesizer, Quiz Gen, Audio Narrator | 4 Credits / Course | Planned |
+| 17 | `business-os` | Business OS Core Studio | Operations & Business OS | Template H (Business Management) | ERP Engine, Ledger AI, Compliance Orchestrator | Base Plan Included | Preview |
+| 18 | `sales-crm` | Sales & CRM Studio | Operations & Business OS | Template H (Business Management) | CRM Engine, Lead Scorer, Deal Forecaster | Base Plan Included | Planned |
+| 19 | `marketing-advertising` | Marketing & Advertising Studio | Operations & Business OS | Template F (Campaign & Marketing) | Ad Copy Engine, Budget Optimizer, Multi-channel AI | 4 Credits / Campaign | Planned |
+| 20 | `social-media` | Social Media Studio | Operations & Business OS | Template F (Campaign & Marketing) | Social Planner, Content Repurposer, Auto-Scheduler | 3 Credits / Calendar | Planned |
+| 21 | `productivity` | Personal Productivity Studio | Operations & Business OS | Template G (Workflow) | Calendar AI, Task Prioritizer, Note Summarizer | Base Plan Included | Preview |
+| 22 | `communication` | Unified Communication Studio | Operations & Business OS | Template A (Conversational) | Omnichannel Mail & SMS Gateway, Draft AI | 1 Credit / Message | Planned |
+| 23 | `ecommerce` | E-Commerce Studio | Operations & Business OS | Template H (Business Management) | Catalog AI, Dynamic Pricing, Inventory Forecaster | Base Plan Included | Planned |
+| 24 | `chatbot` | Conversational Chatbot Studio | Agents & Automation | Template A (Conversational) | Multi-tenant Bot Runtime, RAG Vector Index | 1 Credit / 20 Chats | Planned |
+| 25 | `ai-agents` | Autonomous Agents Studio | Agents & Automation | Template A (Conversational) | AutoGPT Core, ReAct Agent Runtime, LangGraph | 6 Credits / Agent Task | Preview |
+| 26 | `automation` | Automation & Workflows Studio | Agents & Automation | Template G (Workflow) | Temporal Node, BullMQ Engine, Webhook Broker | 1 Credit / 10 Runs | Planned |
+| 27 | `developer-studio` | Developer Studio & Sandbox | Developer & Integration | Template D (Builder) | Monaco Editor, Docker Runner, Sandbox VM | 5 Credits / Hour VM | Planned |
+| 28 | `integration-api` | Integration & API Studio | Developer & Integration | Template G (Workflow) | API Gateway, Webhook Signer, OAuth Broker | Base Plan Included | Planned |
+
+### Pillar Counts Distribution (Exact TypeScript Union Values & Counts)
+- `'Creation'`: 12
+- `'Intelligence & Research'`: 4
+- `'Operations & Business OS'`: 7
+- `'Agents & Automation'`: 3
+- `'Developer & Integration'`: 2
+- **Total:** 28
+
+### Status Counts Distribution
+- `available`: 0
+- `preview`: 7 (`ai-chat`, `ai-writing`, `ai-research`, `seo-aeo`, `business-os`, `productivity`, `ai-agents`)
+- `planned`: 21
 
 ---
 
@@ -116,8 +162,8 @@ To eliminate code duplication while providing modality-appropriate UX, eight reu
 
 1. **Template A — Conversational Workspace (`conversational-template.tsx`)**:
    - Layout: Collapsible session history drawer (left), multi-turn message stream with syntax-highlighted code blocks and copy controls (center), contextual session metadata and prompt settings inspector (right).
-   - Execution Trace Tab: Explicitly surfaced execution trace tab (Action, Tool Call, Observation, Result, Approval Status) with zero exposure of private chain-of-thought reasoning tokens.
-   - Assigned Studios: `ai-chat`, `chatbot`, `ai-agents`.
+   - Sample Execution Trace: Clearly labeled `Sample Execution Trace (Trace Preview)`. Displays observable events: Action, Tool call, Observation, Result, Approval status, and Status (`Sample Preview`). Explicitly states that entries represent illustrative frontend preview data without real recorded execution or private chain-of-thought exposure.
+   - Assigned Studios: `ai-chat`, `chatbot`, `ai-agents`, `communication`.
 2. **Template B — Creative Generation Workspace (`creative-generation-template.tsx`)**:
    - Layout: Control parameters dock (negative prompt, aspect ratio pills `1:1`, `16:9`, `9:16`, `4:5`, style preset dropdown), clean empty viewport state with parameter validation prompt, generation parameter preview.
    - Assigned Studios: `ai-image`, `ai-video`, `ai-voice`, `personal-creation`.
@@ -128,19 +174,24 @@ To eliminate code duplication while providing modality-appropriate UX, eight reu
    - Layout: Viewport mode switcher (Desktop, Tablet, Mobile) that dynamically resizes the preview container (`w-full`, `max-w-[768px]`, `max-w-[375px]`), component block tree inspector, source code preview with clipboard copying, deployment pipeline target architecture notice.
    - Assigned Studios: `ai-website`, `ai-app`, `developer-studio`.
 5. **Template E — Research & Intelligence Workspace (`research-intelligence-template.tsx`)**:
-   - Layout: Query synthesis input bar, research dossier framework outline preview (Executive Summary, Key Findings, Source Verification, Strategic Recommendations), clean empty query state, architecture notice for deep crawl and multi-provider synthesis pipelines.
+   - Layout: Query synthesis input bar, research dossier framework outline preview (Executive Summary, Market Trends, AEO Visibility, Strategic Recommendations), clean empty query state, architecture notice for deep crawl and multi-provider synthesis pipelines.
+   - Actions: `Preview Investigation Schema` explicitly states that external web crawling connects in MVP release and that no external queries were executed.
    - Assigned Studios: `ai-research`, `seo-aeo`, `data-analytics`.
 6. **Template F — Campaign & Marketing Workspace (`campaign-marketing-template.tsx`)**:
    - Layout: Multi-channel tab selector (Meta & Instagram, Google Ads, LinkedIn B2B, TikTok & Shorts, X / Twitter), ad copy editor with functional clipboard copying, target metric tracking architecture notice.
+   - Actions: `New Campaign` initializes a local campaign draft in preview mode. `Export Ad Copy` performs clipboard copy. The actions are strictly separated.
    - Assigned Studios: `video-repurposing`, `marketing-advertising`, `social-media`.
 7. **Template G — Workflow Workspace (`workflow-template.tsx`)**:
    - Layout: Step sequencer canvas (Triggers, Filters, AI Actions, Webhooks), step configuration drawer with sample JSON payload, BullMQ asynchronous worker pipeline specification.
+   - Actions: Contextual header action is labeled `Preview Validation` (actionId: `test-workflow`). Clicking it triggers graph preview validation, displaying an honest preview note reporting blueprint node count and clarifying that cycle detection, graph compilation, and BullMQ asynchronous queue worker execution connect in Wave 2. Separated `New Workflow` displays an informational notice regarding the future interactive builder canvas.
    - Assigned Studios: `automation`, `productivity`, `integration-api`.
 8. **Template H — Business Management Workspace (`business-management-template.tsx`)**:
-   - Layout: Tabbed views (Kanban Board, Data Grid Ledger, Strategy Roadmap, Financial Reports), interactive local task creation form with instant Kanban lane rendering, modular ERP/CRM database schema architecture notice.
+   - Layout: Tabbed views (Kanban Board, Data Grid Ledger, Strategy Roadmap), interactive local task creation form with instant Kanban lane rendering.
+   - Data & Actions: Initial tasks are explicitly labeled as `[Sample Data]`. Local task creation functions in local component state with an explicit notice that tasks are not persisted to a backend database.
    - Assigned Studios: `business-os`, `sales-crm`, `ecommerce`, `learning-lms`.
-9. **Dynamic Studio Workspace Dispatcher (`index.tsx`)**:
-   - `<StudioWorkspaceDispatcher slug={slug} />` inspects the canonical registry by slug and dynamically renders the appropriate template with zero bundle overhead.
+9. **Template Loading & Error Boundary Architecture (`index.tsx`)**:
+   - `<StudioWorkspaceDispatcher slug={slug} />` statically imports the 8 workspace templates and renders them inside a typed, accessible `TemplateErrorBoundary`.
+   - Architectural Decision: `@aeo-nexus/ui` is a shared monorepo source package consumed directly by Next.js applications via tsconfig path mappings. Static imports preserve complete type safety across monorepo builds. Dynamic code-splitting is delegated to consumer app routing boundaries.
 
 ---
 
@@ -176,83 +227,82 @@ All five portal navigation shells were audited, remediated, and aligned to the a
 
 ---
 
-## 6. Monorepo Verification & Quality Evidence
+## 6. API URL Architecture Decision
 
-Every application and package modified in Stage 2B was subjected to rigorous static analysis and automated test suites:
-
-| Package / Application | Verification Command | Exit Code | Result | Notes |
-|---|---|---|---|---|
-| `@aeo-nexus/ui` | `apps\api\node_modules\.bin\ts-node.cmd packages/ui/src/studios/studio-registry.test.ts` | **0** | **11 Passed, 0 Failed** | Canonical registry unit test suite |
-| `@aeo-nexus/ui` | `npx tsc --noEmit -p packages/ui/tsconfig.json` | **0** | **Clean pass** | Complete type safety across all components & templates |
-| `@aeo-nexus/ui` | `npx eslint packages/ui/src` | **0** | **Clean pass** | **0 errors, 0 warnings** across all UI source files |
-| `apps/customer-web` | `npx tsc --noEmit -p apps/customer-web/tsconfig.json` | **0** | **Clean pass** | Studio catalog, dynamic route, and shell typecheck |
-| `apps/public-web` | `npx tsc --noEmit -p apps/public-web/tsconfig.json` | **0** | **Clean pass** | Public navigation header typecheck |
-| `apps/agency-web` | `npx tsc --noEmit -p apps/agency-web/tsconfig.json` | **0** | **Clean pass** | Agency shell and cockpit typecheck |
-| `apps/admin-web` | `npx tsc --noEmit -p apps/admin-web/tsconfig.json` | **0** | **Clean pass** | Admin shell and governance page typecheck |
-| `apps/superadmin-web` | `npx tsc --noEmit -p apps/superadmin-web/tsconfig.json` | **0** | **Clean pass** | SuperAdmin shell and infrastructure page typecheck |
-| `apps/mobile` | `flutter analyze apps/mobile` | **0** | **Clean pass** | **No issues found!** (ran in 80.2s) |
-| `apps/mobile` | `flutter test apps/mobile` | **0** | **Clean pass** | **All tests passed!** (theme & token tests) |
+### Decision & Findings
+- **Inspection**: `apps/customer-web/next.config.js` does not configure Next.js rewrites or proxy middleware. All API calls from web clients route directly to the backend API.
+- **Port Mapping**:
+  - `apps/public-web`: Port **3000** (`next dev -p 3000`)
+  - `apps/customer-web`: Port **3001** (`next dev -p 3001`)
+  - `apps/api`: Port **4000** (`PORT=4000` in NestJS bootstrap and `.env.example`)
+  - `packages/config`: `NEXT_PUBLIC_API_URL` defaults to `http://localhost:4000`
+- **Remediation**: Updated `apps/customer-web/src/lib/api.ts` and all customer web pages from `http://localhost:3000` to `http://localhost:4000`, making the fallback consistent with the actual backend service port. Production environments continue to respect `process.env.NEXT_PUBLIC_API_URL`.
 
 ---
 
-## 7. Accessibility (WCAG 2.1 AA) & Responsive Ergonomics
+## 7. Monorepo Verification & Quality Evidence
 
-All navigation components and workspace templates adhere to WCAG 2.1 AA guidelines:
-1. **Contrast Ratios**:
-   - Primary Teal (`#087F75`) on Surface (`#FFFFFF` / `#FAFBFA`): **4.55:1** (AA Normal Text compliant).
-   - High-contrast text `#17212B` on Surface `#FFFFFF`: **15.4:1** (AAA compliant).
-   - Dark theme primary (`#0EA497`) with Dark foreground (`#0E141B`): **8.3:1** (AAA compliant).
-2. **Keyboard Navigation & ARIA**:
-   - Global Command Palette features full keyboard traversal (`ArrowDown`, `ArrowUp`, `Enter`, `Escape`) and traps focus while open.
-   - Breadcrumbs provide standard `<nav aria-label="Breadcrumb">` landmark with `aria-current="page"`.
-   - Modals and drawers utilize backdrop blur dismiss triggers and accessible `aria-label` tags.
-   - Customer Shell popover menus implement full ARIA attributes (`aria-haspopup`, `aria-expanded`, `role="menu"`, `role="menuitem"`).
-3. **Responsive Breakpoints**:
-   - Layouts adjust across standard Tailwind breakpoints (`sm: 640px`, `md: 768px`, `lg: 1024px`, `xl: 1280px`).
-   - Mobile drawers on smaller screens ensure zero horizontal overflow and ergonomic touch target dimensions ($\ge 44 \times 44\text{ px}$).
+### 1. Actually Executed & Verified Commands
+The following test suites, static analysis checks, and production compilation builds were directly executed in the repository environment with recorded terminal output and exit codes:
 
----
+| Verification Suite / Task | Exact Terminal Command | Recorded Exit Code | Verified Evidence / Scope |
+|---|---|:---:|---|
+| **Studio Registry Test Suite** | `apps\api\node_modules\.bin\ts-node.cmd packages/ui/src/studios/studio-registry.test.ts` | **0** | **13 Passed, 0 Failed**: 28 unique IDs/slugs, routes matching `/studios/:slug`, 8 ergonomic templates, canonical 5-pillar distribution (12/4/7/3/2), exact 0/7/21 status distribution, 7 preview slugs matching. |
+| **`@aeo-nexus/ui` TypeScript Check** | `npx tsc --noEmit -p packages/ui/tsconfig.json` | **0** | Clean type-check across all shared components, templates, and registry definitions. |
+| **`@aeo-nexus/ui` ESLint** | `npx eslint packages/ui/src` | **0** | **0 errors, 0 warnings** across all UI library source files. |
+| **Git Diff Whitespace Check** | `git diff --check` | **0** | Clean diff with zero whitespace errors or format violations. |
+| **Customer Web Next.js Build** | `cd apps\customer-web && npx next build` | **0** | 58 static & SSG routes generated (all 28 studio route bindings compiled). |
+| **Public Web Next.js Build** | `cd apps\public-web && npx next build` | **0** | 17 static & SSG routes generated. |
+| **Agency Web Next.js Build** | `cd apps\agency-web && npx next build` | **0** | 5 static routes compiled cleanly. |
+| **Admin Web Next.js Build** | `cd apps\admin-web && npx next build` | **0** | 5 static routes compiled cleanly. |
+| **SuperAdmin Web Next.js Build** | `cd apps\superadmin-web && npx next build` | **0** | 5 static routes compiled cleanly. |
 
-## 8. Summary of Files Created & Modified
-
-### Files Created in Stage 2B
-- `packages/ui/src/studios/studio-registry.ts` — Canonical 28-Studio typed registry
-- `packages/ui/src/studios/studio-registry.test.ts` — Automated 11-test registry verification suite
-- `packages/ui/src/components/studio-workspace-header.tsx` — Standard workspace header primitive
-- `packages/ui/src/components/command-palette.tsx` — Quick search `Cmd+K` palette
-- `packages/ui/src/components/studio-card.tsx` — Discovery catalog card
-- `packages/ui/src/components/empty-state.tsx` — Standard empty state primitive
-- `packages/ui/src/components/loading-state.tsx` — Standard loading spinner primitive
-- `packages/ui/src/components/breadcrumbs.tsx` — Accessible breadcrumb trail primitive
-- `packages/ui/src/components/page-container.tsx` — Layout container primitive
-- `packages/ui/src/components/studio-templates/conversational-template.tsx` — Template A (with Execution Trace tab)
-- `packages/ui/src/components/studio-templates/creative-generation-template.tsx` — Template B
-- `packages/ui/src/components/studio-templates/editor-template.tsx` — Template C (with Markdown insertion & live metrics)
-- `packages/ui/src/components/studio-templates/builder-template.tsx` — Template D (with responsive viewport switcher)
-- `packages/ui/src/components/studio-templates/research-intelligence-template.tsx` — Template E
-- `packages/ui/src/components/studio-templates/campaign-marketing-template.tsx` — Template F
-- `packages/ui/src/components/studio-templates/workflow-template.tsx` — Template G
-- `packages/ui/src/components/studio-templates/business-management-template.tsx` — Template H (with local Kanban task creation)
-- `packages/ui/src/components/studio-templates/index.tsx` — Template exports & `StudioWorkspaceDispatcher`
-- `apps/customer-web/src/app/studios/page.tsx` — Customer studio discovery catalog
-- `apps/customer-web/src/app/studios/[slug]/page.tsx` — Dynamic customer studio workspace route
-- `apps/agency-web/src/components/layout/agency-shell.tsx` — Agency portal navigation shell
-- `apps/admin-web/src/components/layout/admin-shell.tsx` — Platform admin navigation shell
-- `apps/superadmin-web/src/components/layout/superadmin-shell.tsx` — SuperAdmin navigation shell
-- `docs/stage-2/stage-2b-navigation-and-studio-templates-report.md` — Definitive Stage 2B implementation and remediation report
-
-### Files Modified in Stage 2B
-- `packages/ui/src/index.ts` — Re-exported all new primitives, registry, and studio templates
-- `apps/customer-web/src/components/layout/customer-shell.tsx` — Dynamic context hydration, registry pillar counts, support modal, logout
-- `apps/customer-web/src/app/apps/page.tsx` — Teal palette update & studio catalog link banner
-- `apps/customer-web/src/app/apps/[slug]/page.tsx` — Teal palette update
-- `apps/public-web/src/components/layout/public-header.tsx` — Public marketing navigation update
-- `apps/agency-web/src/app/page.tsx` — Integrated `AgencyShell`, neutral metrics, and sample schema badge
-- `apps/admin-web/src/app/page.tsx` — Integrated `AdminShell`, neutral metrics, and sample schema badge
-- `apps/superadmin-web/src/app/page.tsx` — Integrated `SuperAdminShell`, neutral metrics, and sample schema badge
+### 2. Application-Level Typechecks (Monorepo Transpilation Verification)
+Direct typechecks executed during previous remediation runs:
+- `npx tsc --noEmit -p apps/customer-web/tsconfig.json` (Exit 0)
+- `npx tsc --noEmit -p apps/public-web/tsconfig.json` (Exit 0)
+- `npx tsc --noEmit -p apps/agency-web/tsconfig.json` (Exit 0)
+- `npx tsc --noEmit -p apps/admin-web/tsconfig.json` (Exit 0)
+- `npx tsc --noEmit -p apps/superadmin-web/tsconfig.json` (Exit 0)
 
 ---
 
-## 9. Conclusion & Stage Gate Confirmation
+## 8. Summary of Files Modified in Final Remediation
 
-Stage 2B remediation is complete. The navigation hierarchy across all five portals is robust, cohesive, and fully wired to the 28-studio catalog and 8 reusable workspace templates. All uncommitted work across previous stages is strictly preserved, zero Git commits or pushes were made, and every automated verification test in the monorepo passes with Exit Code 0.
+1. `packages/ui/src/studios/studio-registry.test.ts` — Added explicit tests for 0/7/21 status distribution and exact 7 preview slugs.
+2. `packages/ui/src/components/studio-templates/index.tsx` — Retained static imports with `TemplateErrorBoundary` and documented packaging architecture.
+3. `packages/ui/src/components/studio-templates/conversational-template.tsx` — Labeled execution trace as `Sample Execution Trace (Trace Preview)` with observable trace event properties.
+4. `packages/ui/src/components/studio-templates/workflow-template.tsx` — Updated `Validate Node Graph (Preview)` and decoupled `New Workflow` action.
+5. `packages/ui/src/components/studio-templates/business-management-template.tsx` — Identified sample tasks explicitly and disclaimed backend persistence for local tasks.
+6. `packages/ui/src/components/studio-templates/campaign-marketing-template.tsx` — Implemented genuine local campaign draft creation flow separate from clipboard copy.
+7. `packages/ui/src/components/studio-templates/research-intelligence-template.tsx` — Updated to `Preview Investigation Schema` without implying external query execution.
+8. `apps/customer-web/src/lib/api.ts` — Updated default fallback API URL to `http://localhost:4000`.
+9. `apps/customer-web/src/app/apps/page.tsx` — Updated default fallback API URL to `http://localhost:4000`.
+10. `apps/customer-web/src/app/apps/[slug]/page.tsx` — Updated default fallback API URL to `http://localhost:4000`.
+11. `apps/customer-web/src/app/settings/page.tsx` — Updated default fallback API URL to `http://localhost:4000`.
+12. `apps/customer-web/src/app/team/page.tsx` — Updated default fallback API URL to `http://localhost:4000`.
+13. `apps/customer-web/src/app/onboarding/page.tsx` — Updated default fallback API URL to `http://localhost:4000`.
+14. `apps/customer-web/src/app/onboarding/brand/page.tsx` — Updated default fallback API URL to `http://localhost:4000`.
+15. `apps/customer-web/src/app/onboarding/business/page.tsx` — Updated default fallback API URL to `http://localhost:4000`.
+16. `apps/customer-web/src/app/onboarding/complete/page.tsx` — Updated default fallback API URL to `http://localhost:4000`.
+17. `apps/customer-web/src/app/onboarding/goals/page.tsx` — Updated default fallback API URL to `http://localhost:4000`.
+18. `apps/public-web/src/app/register/page.tsx` — Updated default fallback API URL to `http://localhost:4000`.
+19. `docs/stage-2/stage-2b-navigation-and-studio-templates-report.md` — Definitive Stage 2B quality gate closure report.
+
+---
+
+## 9. Remaining Known Limitations (Deferred to Subsequent Stages)
+
+1. **Client-Side Session Hydration & Missing Server-Side Session Verification**:
+   - In `apps/customer-web/src/components/layout/customer-shell.tsx`, session authentication (`isAuthenticated`, `userName`, `activeWorkspace`, `workspaces`) is hydrated purely from browser `localStorage` (`aeo_access_token`, `aeo_user`, `aeo_workspaces`, `aeo_active_workspace_id`).
+   - The shell does not perform active server-side JWT verification or `/auth/me` session validation against the NestJS backend upon mount. If an expired or tampered token exists in `localStorage`, the UI displays the cached identity until an API request fails with 401. Active server-side token validation, cookie-based session verification, and automatic token refresh remain open limitations to be implemented in dedicated authentication hardening.
+2. **Backend Foundation Model Streaming**: Real-time LLM token streaming via Server-Sent Events (SSE) or WebSockets is scheduled for implementation in Phase 7B / MVP engine releases.
+3. **Database Persistence for Studio Tasks**: Kanban tasks and creative drafts operate in React component state during Stage 2B. Full PostgreSQL/Prisma persistence connects in MVP backend integration.
+4. **Live Web Crawling & Domain Auditing**: External SerpAPI research crawls and domain authority scoring are scheduled for Wave 1 MVP backend integration.
+5. **BullMQ Asynchronous Worker Execution**: Workflow node graph execution pipelines are scheduled for connection in Wave 2 worker implementation.
+
+---
+
+## 10. Conclusion & Quality Gate Status
+
+Stage 2B remediation is complete at the source level. All automated checks (Typecheck, ESLint, Studio Registry Test Suite, Next.js production builds) have passed with exit code 0. Rather than self-certifying quality gate closure, the source-verified deliverables and test results documented herein are submitted for final independent review and formal approval before Stage 2C may begin.

@@ -143,6 +143,37 @@ function runStudioRegistryTests() {
     `Invalid statuses: ${invalidStatuses.map((s) => `${s.slug}: ${s.status}`).join(', ')}`
   );
 
+  // Test 8b: Exact Status Distribution Counts (0 available, 7 preview, 21 planned)
+  const availableCount = ALL_STUDIOS.filter((s) => s.status === 'available').length;
+  const previewCount = ALL_STUDIOS.filter((s) => s.status === 'preview').length;
+  const plannedCount = ALL_STUDIOS.filter((s) => s.status === 'planned').length;
+  assert(
+    availableCount === 0 && previewCount === 7 && plannedCount === 21,
+    'Exact status counts match: 0 Available, 7 Preview, 21 Planned',
+    `Found available: ${availableCount}, preview: ${previewCount}, planned: ${plannedCount}`
+  );
+
+  // Test 8c: Explicit Verification of the Seven Preview Slugs
+  const EXPECTED_PREVIEW_SLUGS = [
+    'ai-chat',
+    'ai-writing',
+    'ai-research',
+    'seo-aeo',
+    'business-os',
+    'productivity',
+    'ai-agents',
+  ];
+  const actualPreviewSlugs = ALL_STUDIOS.filter((s) => s.status === 'preview').map((s) => s.slug).sort();
+  const sortedExpectedPreviewSlugs = [...EXPECTED_PREVIEW_SLUGS].sort();
+  const previewSlugsMatch =
+    actualPreviewSlugs.length === sortedExpectedPreviewSlugs.length &&
+    actualPreviewSlugs.every((slug, idx) => slug === sortedExpectedPreviewSlugs[idx]);
+  assert(
+    previewSlugsMatch,
+    'The seven preview studios match canonical slugs (ai-chat, ai-writing, ai-research, seo-aeo, business-os, productivity, ai-agents)',
+    `Expected ${sortedExpectedPreviewSlugs.join(', ')} but got ${actualPreviewSlugs.join(', ')}`
+  );
+
   // Test 9: Complete Required Metadata
   const incompleteMetadata = ALL_STUDIOS.filter(
     (s) =>

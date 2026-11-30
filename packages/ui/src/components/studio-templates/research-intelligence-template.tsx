@@ -32,7 +32,7 @@ export function ResearchIntelligenceWorkspaceTemplate({
   const handleRunQuery = () => {
     if (!query.trim()) return;
     setStatusMessage(
-      `Research query "${query}" structured for SerpAPI web crawl pipeline (Wave 1 MVP integration).`
+      `Research Query Preview: "${query}". Live external web crawl and autonomous citation extraction connect in Wave 1 MVP. No external queries were executed.`
     );
   };
 
@@ -103,7 +103,7 @@ export function ResearchIntelligenceWorkspaceTemplate({
             disabled={!query.trim()}
             className="bg-[#087F75] hover:bg-[#06635B] text-white text-xs px-4"
           >
-            <span>Run Investigation</span>
+            <span>Preview Investigation Schema</span>
           </Button>
         </div>
       </div>

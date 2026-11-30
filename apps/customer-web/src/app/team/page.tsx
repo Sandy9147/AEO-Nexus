@@ -35,7 +35,7 @@ export default function TeamPage() {
   const [sendingInvite, setSendingInvite] = useState(false);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null);
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
   const loadTeamData = useCallback(async (wsId: string, token: string) => {
     try {

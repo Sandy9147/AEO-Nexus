@@ -9,7 +9,7 @@ export default function OnboardingLandingPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
   useEffect(() => {
     const token = localStorage.getItem('aeo_access_token');

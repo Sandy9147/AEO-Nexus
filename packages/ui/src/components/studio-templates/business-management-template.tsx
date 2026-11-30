@@ -29,22 +29,22 @@ export function BusinessManagementWorkspaceTemplate({
       id: 'col-1',
       title: 'Planning & Discovery',
       tasks: [
-        { id: 't-1', title: 'Audit Multi-Tenant Isolation Policies', category: 'Security Architecture', status: 'Backlog' },
-        { id: 't-2', title: 'Review 28-Studio Registry Metadata', category: 'Quality Gate', status: 'In Review' },
+        { id: 't-1', title: '[Sample] Audit Multi-Tenant Isolation Policies', category: 'Sample Data', status: 'Backlog' },
+        { id: 't-2', title: '[Sample] Review 28-Studio Registry Metadata', category: 'Sample Data', status: 'In Review' },
       ],
     },
     {
       id: 'col-2',
       title: 'Active Execution',
       tasks: [
-        { id: 't-3', title: 'Implement Reusable Studio Templates', category: 'Frontend Foundation', status: 'In Progress' },
+        { id: 't-3', title: '[Sample] Implement Reusable Studio Templates', category: 'Sample Data', status: 'In Progress' },
       ],
     },
     {
       id: 'col-3',
       title: 'Completed & Verified',
       tasks: [
-        { id: 't-4', title: 'Harmonize Approved Brand Palette Tokens', category: 'Design System', status: 'Done' },
+        { id: 't-4', title: '[Sample] Harmonize Approved Brand Palette Tokens', category: 'Sample Data', status: 'Done' },
       ],
     },
   ]);
@@ -57,7 +57,7 @@ export function BusinessManagementWorkspaceTemplate({
     const task: KanbanTask = {
       id: `task-${Date.now()}`,
       title: newTaskTitle.trim(),
-      category: 'General',
+      category: 'Local Session Task',
       status: 'Planning',
     };
 
@@ -79,8 +79,15 @@ export function BusinessManagementWorkspaceTemplate({
         activeTab={activeTab}
         onTabChange={setActiveTab}
         tabs={['Kanban Board', 'Data Grid Ledger', 'Strategy Roadmap']}
-        onActionClick={(_actionId) => {
-          setIsAddingTask(true);
+        onActionClick={(actionId) => {
+          if (
+            actionId === 'new-task' ||
+            actionId === 'new-deal' ||
+            actionId === 'new-product' ||
+            actionId === 'new-course'
+          ) {
+            setIsAddingTask(true);
+          }
         }}
       />
 
@@ -89,7 +96,7 @@ export function BusinessManagementWorkspaceTemplate({
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 shrink-0" />
           <span>
-            <strong>Business Management Template:</strong> High-density operational Kanban and data ledger layout. Database persistence connects via Prisma in MVP release.
+            <strong>Business Management Template:</strong> High-density operational Kanban layout. Tasks are stored in local component state for UI evaluation and are <em>not persisted to a backend database</em>.
           </span>
         </div>
         <span className="font-semibold text-[11px] px-2 py-0.5 rounded-full bg-white border border-[#DCEFE9]">

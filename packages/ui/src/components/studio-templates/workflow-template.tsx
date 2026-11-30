@@ -47,7 +47,7 @@ export function WorkflowWorkspaceTemplate({ studio }: WorkflowTemplateProps) {
 
   const handleValidateGraph = () => {
     setValidationNote(
-      `Workflow node graph validated (${steps.length} steps). Asynchronous queue execution connects via BullMQ in Wave 2.`
+      `Node Graph Preview: Blueprint defines ${steps.length} sequential nodes. Automated graph compilation, cycle detection, and BullMQ worker execution connect in Wave 2.`
     );
   };
 
@@ -59,8 +59,12 @@ export function WorkflowWorkspaceTemplate({ studio }: WorkflowTemplateProps) {
         onTabChange={setActiveTab}
         tabs={['Workflow Canvas', 'Step Parameters', 'Queue Telemetry']}
         onActionClick={(actionId) => {
-          if (actionId === 'test-workflow' || actionId === 'new-workflow') {
+          if (actionId === 'test-workflow') {
             handleValidateGraph();
+          } else if (actionId === 'new-workflow') {
+            setValidationNote(
+              'Interactive workflow builder canvas connects in Wave 2. Current surface displays canonical blueprint architecture.'
+            );
           }
         }}
       />
@@ -106,7 +110,7 @@ export function WorkflowWorkspaceTemplate({ studio }: WorkflowTemplateProps) {
             onClick={handleValidateGraph}
             className="bg-[#087F75] hover:bg-[#06635B] text-white text-xs"
           >
-            <span>Validate Node Graph</span>
+            <span>Validate Node Graph (Preview)</span>
           </Button>
         </div>
 

@@ -58,7 +58,7 @@ export default function OnboardingGoalsPage() {
   const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
   useEffect(() => {
     const token = localStorage.getItem('aeo_access_token');
