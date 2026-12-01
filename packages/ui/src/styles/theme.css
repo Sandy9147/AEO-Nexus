@@ -1,9 +1,57 @@
 /**
  * AEO Nexus Official Global Design System CSS Tokens
- * Source of Truth for Light and Dark Semantic Themes
+ * Source of Truth for Light and Dark Semantic Themes.
+ * Defines RGB channel variables (`*-rgb`) for full Tailwind v3 `<alpha-value>` opacity
+ * modifier support alongside direct hex/rgb semantic variables for plain CSS consumers.
  */
 
 :root {
+  /* RGB Channels — Light Theme */
+  --nexus-bg-rgb: 250 251 250;            /* #FAFBFA */
+  --nexus-surface-rgb: 255 255 255;       /* #FFFFFF */
+  --nexus-surface-hover-rgb: 244 246 245; /* #F4F6F5 */
+
+  --nexus-primary-rgb: 8 127 117;         /* #087F75 */
+  --nexus-primary-hover-rgb: 6 106 99;    /* #066A63 */
+  --nexus-primary-pressed-rgb: 5 91 85;   /* #055B55 */
+  --nexus-primary-fg-rgb: 255 255 255;    /* #FFFFFF */
+
+  --nexus-secondary-rgb: 220 239 233;       /* #DCEFE9 */
+  --nexus-secondary-hover-rgb: 203 229 222; /* #CBE5DE */
+  --nexus-secondary-fg-rgb: 6 90 82;        /* #065A52 */
+  --nexus-light-teal-rgb: 239 247 245;      /* #EFF7F5 */
+
+  --nexus-text-rgb: 23 33 43;             /* #17212B */
+  --nexus-text-muted-rgb: 102 112 133;    /* #667085 */
+  --nexus-text-tertiary-rgb: 100 116 139; /* #64748B */
+
+  --nexus-border-rgb: 230 235 233;        /* #E6EBE9 */
+  --nexus-border-strong-rgb: 208 215 212; /* #D0D7D4 */
+  --nexus-border-focus-rgb: 8 127 117;    /* #087F75 */
+
+  --nexus-accent-rgb: 59 130 246;         /* #3B82F6 */
+  --nexus-accent-fg-rgb: 255 255 255;     /* #FFFFFF */
+  --nexus-accent-muted-rgb: 239 246 255;  /* #EFF6FF */
+
+  --nexus-success-rgb: 22 134 93;         /* #16865D */
+  --nexus-success-fg-rgb: 255 255 255;    /* #FFFFFF */
+  --nexus-success-muted-rgb: 236 253 245; /* #ECFDF5 */
+
+  --nexus-warning-rgb: 217 154 50;        /* #D99A32 */
+  --nexus-warning-text-rgb: 146 64 14;    /* #92400E */
+  --nexus-warning-fg-rgb: 23 33 43;       /* #17212B */
+  --nexus-warning-muted-rgb: 255 251 235; /* #FFFBEB */
+
+  --nexus-danger-rgb: 217 83 79;          /* #D9534F */
+  --nexus-danger-hover-rgb: 201 48 44;    /* #C9302C */
+  --nexus-danger-text-rgb: 185 28 28;     /* #B91C1C */
+  --nexus-danger-fg-rgb: 255 255 255;     /* #FFFFFF */
+  --nexus-danger-muted-rgb: 254 242 242;  /* #FEF2F2 */
+
+  --nexus-disabled-bg-rgb: 241 245 249;     /* #F1F5F9 */
+  --nexus-disabled-text-rgb: 100 116 139;   /* #64748B */
+  --nexus-disabled-border-rgb: 226 232 240; /* #E2E8F0 */
+
   /* Canvas & Containers */
   --nexus-bg: #FAFBFA;
   --nexus-background: #FAFBFA;
@@ -31,7 +79,7 @@
   --nexus-text-primary: #17212B;
   --nexus-text-muted: #667085;
   --nexus-text-secondary: #667085;
-  --nexus-text-tertiary: #94A3B8;
+  --nexus-text-tertiary: #64748B;
 
   /* Borders & Dividers */
   --nexus-border: #E6EBE9;
@@ -48,17 +96,19 @@
   --nexus-success-muted: #ECFDF5;
 
   --nexus-warning: #D99A32;
+  --nexus-warning-text: #92400E;
   --nexus-warning-fg: #17212B;
   --nexus-warning-muted: #FFFBEB;
 
   --nexus-danger: #D9534F;
   --nexus-danger-hover: #C9302C;
+  --nexus-danger-text: #B91C1C;
   --nexus-danger-fg: #FFFFFF;
   --nexus-danger-muted: #FEF2F2;
 
   /* Disabled State */
   --nexus-disabled-bg: #F1F5F9;
-  --nexus-disabled-text: #94A3B8;
+  --nexus-disabled-text: #64748B;
   --nexus-disabled-border: #E2E8F0;
 
   /* Backward Compatibility Aliases */
@@ -71,10 +121,55 @@
   --text-main: var(--nexus-text);
   --text-muted: var(--nexus-text-muted);
   --border: var(--nexus-border);
-  --violet: var(--nexus-primary);
 }
 
 .dark {
+  /* RGB Channels — Dark Theme */
+  --nexus-bg-rgb: 14 20 27;               /* #0E141B */
+  --nexus-surface-rgb: 22 31 40;          /* #161F28 */
+  --nexus-surface-hover-rgb: 30 41 52;    /* #1E2934 */
+
+  --nexus-primary-rgb: 14 164 151;        /* #0EA497 */
+  --nexus-primary-hover-rgb: 8 127 117;   /* #087F75 */
+  --nexus-primary-pressed-rgb: 6 106 99;  /* #066A63 */
+  --nexus-primary-fg-rgb: 14 20 27;       /* #0E141B */
+
+  --nexus-secondary-rgb: 23 51 48;        /* #173330 */
+  --nexus-secondary-hover-rgb: 30 68 64;  /* #1E4440 */
+  --nexus-secondary-fg-rgb: 52 211 153;   /* #34D399 */
+  --nexus-light-teal-rgb: 26 41 50;       /* #1A2932 */
+
+  --nexus-text-rgb: 241 245 249;          /* #F1F5F9 */
+  --nexus-text-muted-rgb: 148 163 184;    /* #94A3B8 */
+  --nexus-text-tertiary-rgb: 148 163 184; /* #94A3B8 */
+
+  --nexus-border-rgb: 34 48 62;           /* #22303E */
+  --nexus-border-strong-rgb: 46 62 80;    /* #2E3E50 */
+  --nexus-border-focus-rgb: 14 164 151;   /* #0EA497 */
+
+  --nexus-accent-rgb: 96 165 250;         /* #60A5FA */
+  --nexus-accent-fg-rgb: 14 20 27;        /* #0E141B */
+  --nexus-accent-muted-rgb: 30 41 59;     /* #1E293B */
+
+  --nexus-success-rgb: 52 211 153;        /* #34D399 */
+  --nexus-success-fg-rgb: 14 20 27;       /* #0E141B */
+  --nexus-success-muted-rgb: 6 78 59;     /* #064E3B */
+
+  --nexus-warning-rgb: 251 191 36;        /* #FBBF24 */
+  --nexus-warning-text-rgb: 252 211 77;   /* #FCD34D */
+  --nexus-warning-fg-rgb: 14 20 27;       /* #0E141B */
+  --nexus-warning-muted-rgb: 69 26 3;     /* #451A03 */
+
+  --nexus-danger-rgb: 248 113 113;        /* #F87171 */
+  --nexus-danger-hover-rgb: 239 68 68;    /* #EF4444 */
+  --nexus-danger-text-rgb: 252 165 165;   /* #FCA5A5 */
+  --nexus-danger-fg-rgb: 14 20 27;        /* #0E141B */
+  --nexus-danger-muted-rgb: 69 10 10;     /* #450A0A */
+
+  --nexus-disabled-bg-rgb: 30 41 59;      /* #1E293B */
+  --nexus-disabled-text-rgb: 148 163 184; /* #94A3B8 */
+  --nexus-disabled-border-rgb: 51 65 85;  /* #334155 */
+
   /* Canvas & Containers (Dark) */
   --nexus-bg: #0E141B;
   --nexus-background: #0E141B;
@@ -102,7 +197,7 @@
   --nexus-text-primary: #F1F5F9;
   --nexus-text-muted: #94A3B8;
   --nexus-text-secondary: #94A3B8;
-  --nexus-text-tertiary: #64748B;
+  --nexus-text-tertiary: #94A3B8;
 
   /* Borders & Dividers (Dark) */
   --nexus-border: #22303E;
@@ -119,17 +214,19 @@
   --nexus-success-muted: #064E3B;
 
   --nexus-warning: #FBBF24;
+  --nexus-warning-text: #FCD34D;
   --nexus-warning-fg: #0E141B;
   --nexus-warning-muted: #451A03;
 
   --nexus-danger: #F87171;
   --nexus-danger-hover: #EF4444;
+  --nexus-danger-text: #FCA5A5;
   --nexus-danger-fg: #0E141B;
   --nexus-danger-muted: #450A0A;
 
   /* Disabled State (Dark) */
   --nexus-disabled-bg: #1E293B;
-  --nexus-disabled-text: #64748B;
+  --nexus-disabled-text: #94A3B8;
   --nexus-disabled-border: #334155;
 
   /* Backward Compatibility Aliases (Dark) */
@@ -142,7 +239,6 @@
   --text-main: var(--nexus-text);
   --text-muted: var(--nexus-text-muted);
   --border: var(--nexus-border);
-  --violet: var(--nexus-primary);
 }
 
 /* Reduced Motion Override for Accessibility */

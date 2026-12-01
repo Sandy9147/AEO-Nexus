@@ -4,31 +4,85 @@ import { cn } from '../lib/utils';
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   error?: string;
   label?: string;
+  hint?: string;
+  leftIcon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type = 'text', label, error, id, ...props }, ref) => {
-    const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  (
+    {
+      className,
+      type = 'text',
+      label,
+      error,
+      hint,
+      leftIcon,
+      rightIcon,
+      id,
+      required,
+      'aria-describedby': ariaDescribedBy,
+      ...props
+    },
+    ref,
+  ) => {
+    const generatedId = React.useId();
+    const inputId = id || (label ? `${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${generatedId}` : generatedId);
+    const errorId = error ? `${inputId}-error` : undefined;
+    const hintId = hint && !error ? `${inputId}-hint` : undefined;
+    const describedBy = [ariaDescribedBy, errorId, hintId].filter(Boolean).join(' ') || undefined;
 
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-medium text-[#17212B]">
+          <label htmlFor={inputId} className="block text-sm font-medium text-nexus-text">
             {label}
+            {required && (
+              <span className="text-nexus-danger-text ml-0.5" aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
         )}
-        <input
-          id={inputId}
-          type={type}
-          ref={ref}
-          className={cn(
-            'flex h-9.5 w-full rounded-lg border border-[#E6EBE9] bg-white px-3 py-2 text-sm text-[#17212B] placeholder:text-[#98A2B3] focus:border-[#087F75] focus:outline-none focus:ring-2 focus:ring-[#087F75]/15 disabled:cursor-not-allowed disabled:opacity-50 transition-all',
-            error && 'border-[#D9534F] focus:border-[#D9534F] focus:ring-[#D9534F]/20',
-            className,
+        <div className="relative flex items-center">
+          {leftIcon && (
+            <span
+              className="pointer-events-none absolute left-3 text-nexus-muted flex items-center"
+              aria-hidden="true"
+            >
+              {leftIcon}
+            </span>
           )}
-          {...props}
-        />
-        {error && <p className="text-xs text-[#D9534F] font-medium">{error}</p>}
+          <input
+            id={inputId}
+            type={type}
+            ref={ref}
+            required={required}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={cn(
+              'flex h-10 w-full rounded-lg border border-nexus-border bg-nexus-surface px-3 py-2 text-sm text-nexus-text placeholder:text-nexus-text-tertiary focus:border-nexus-border-focus focus:outline-none focus:ring-2 focus:ring-nexus-primary/20 disabled:cursor-not-allowed disabled:bg-nexus-disabled disabled:text-nexus-disabled-text transition-colors',
+              leftIcon && 'pl-9',
+              rightIcon && 'pr-9',
+              error && 'border-nexus-danger focus:border-nexus-danger focus:ring-nexus-danger/20',
+              className,
+            )}
+            {...props}
+          />
+          {rightIcon && (
+            <span className="absolute right-3 text-nexus-muted flex items-center">{rightIcon}</span>
+          )}
+        </div>
+        {error && (
+          <p id={errorId} role="alert" className="text-xs text-nexus-danger-text font-medium">
+            {error}
+          </p>
+        )}
+        {hint && !error && (
+          <p id={hintId} className="text-xs text-nexus-muted">
+            {hint}
+          </p>
+        )}
       </div>
     );
   },

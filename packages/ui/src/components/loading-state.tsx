@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { RefreshCw } from 'lucide-react';
+import { cn } from '../lib/utils';
 
 export interface LoadingStateProps {
   title?: string;
@@ -10,17 +11,28 @@ export interface LoadingStateProps {
 }
 
 export function LoadingState({
-  title = 'Synthesizing workspace data...',
-  description = 'Connecting to enterprise telemetry and foundation models.',
-  className = '',
+  title = 'Loading workspace data...',
+  description = 'Preparing your workspace view.',
+  className,
 }: LoadingStateProps) {
   return (
-    <div className={`p-12 text-center rounded-2xl border border-nexus-border bg-nexus-surface flex flex-col items-center justify-center space-y-3 ${className}`}>
-      <div className="w-10 h-10 rounded-xl bg-nexus-primary/10 text-nexus-primary flex items-center justify-center animate-spin">
-        <RefreshCw className="w-5 h-5" />
+    <div
+      role="status"
+      aria-busy="true"
+      aria-live="polite"
+      className={cn(
+        'p-12 text-center rounded-2xl border border-nexus-border bg-nexus-surface flex flex-col items-center justify-center space-y-3',
+        className,
+      )}
+    >
+      <div
+        className="w-10 h-10 rounded-xl bg-nexus-primary/10 text-nexus-primary flex items-center justify-center"
+        aria-hidden="true"
+      >
+        <RefreshCw className="w-5 h-5 animate-spin" />
       </div>
       <div className="space-y-1 max-w-sm">
-        <h4 className="text-sm font-bold text-nexus-text">{title}</h4>
+        <p className="text-sm font-semibold text-nexus-text">{title}</p>
         <p className="text-xs text-nexus-muted">{description}</p>
       </div>
     </div>

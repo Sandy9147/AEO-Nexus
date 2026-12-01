@@ -1,28 +1,54 @@
 import * as React from 'react';
 import { cn } from '../lib/utils';
 
-export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'outline';
+export type BadgeVariant = 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'outline' | 'accent';
+
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+  variant?: BadgeVariant;
+  size?: 'sm' | 'md';
+  dot?: boolean;
 }
 
-export function Badge({ className, variant = 'primary', ...props }: BadgeProps) {
-  const variants = {
-    primary: 'bg-[#EFF7F5] text-[#087F75] border-[#DCEFE9]',
-    secondary: 'bg-[#DCEFE9] text-[#066A63] border-transparent',
-    success: 'bg-[#ECFDF5] text-[#16865D] border-[#A7F3D0]',
-    warning: 'bg-[#FFFBEB] text-[#D99A32] border-[#FDE68A]',
-    danger: 'bg-[#FEF2F2] text-[#D9534F] border-[#FECACA]',
-    outline: 'border-[#E6EBE9] text-[#667085] bg-transparent',
-  };
+const VARIANT_CLASSES: Record<BadgeVariant, string> = {
+  primary: 'bg-nexus-light-teal text-nexus-secondary-fg border-nexus-secondary',
+  secondary: 'bg-nexus-secondary text-nexus-secondary-fg border-transparent',
+  success: 'bg-nexus-success-muted text-nexus-success border-nexus-success/30',
+  warning: 'bg-nexus-warning-muted text-nexus-warning-text border-nexus-warning/30',
+  danger: 'bg-nexus-danger-muted text-nexus-danger-text border-nexus-danger/30',
+  accent: 'bg-nexus-accent-muted text-nexus-accent border-nexus-accent/30',
+  outline: 'border-nexus-border text-nexus-muted bg-transparent',
+};
 
+const DOT_CLASSES: Record<BadgeVariant, string> = {
+  primary: 'bg-nexus-primary',
+  secondary: 'bg-nexus-secondary-fg',
+  success: 'bg-nexus-success',
+  warning: 'bg-nexus-warning',
+  danger: 'bg-nexus-danger',
+  accent: 'bg-nexus-accent',
+  outline: 'bg-nexus-muted',
+};
+
+export function Badge({
+  className,
+  variant = 'primary',
+  size = 'md',
+  dot = false,
+  children,
+  ...props
+}: BadgeProps) {
   return (
-    <div
+    <span
       className={cn(
-        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors',
-        variants[variant],
+        'inline-flex items-center gap-1.5 rounded-full border font-semibold transition-colors whitespace-nowrap',
+        size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-xs',
+        VARIANT_CLASSES[variant],
         className,
       )}
       {...props}
-    />
+    >
+      {dot && <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', DOT_CLASSES[variant])} aria-hidden="true" />}
+      {children}
+    </span>
   );
 }

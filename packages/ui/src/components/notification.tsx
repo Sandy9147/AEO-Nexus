@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 export interface NotificationProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -7,57 +8,64 @@ export interface NotificationProps extends React.HTMLAttributes<HTMLDivElement> 
   onDismiss?: () => void;
 }
 
+const VARIANT_STYLES = {
+  info: 'bg-nexus-light-teal border-nexus-secondary text-nexus-text',
+  success: 'bg-nexus-success-muted border-nexus-success/30 text-nexus-text',
+  warning: 'bg-nexus-warning-muted border-nexus-warning/40 text-nexus-warning-text',
+  danger: 'bg-nexus-danger-muted border-nexus-danger/30 text-nexus-danger-text',
+} as const;
+
+const ICON_STYLES = {
+  info: 'text-nexus-primary',
+  success: 'text-nexus-success',
+  warning: 'text-nexus-warning',
+  danger: 'text-nexus-danger',
+} as const;
+
+const VARIANT_ICONS = {
+  info: Info,
+  success: CheckCircle2,
+  warning: AlertTriangle,
+  danger: AlertCircle,
+} as const;
+
 export function Notification({
   className,
   variant = 'info',
   title,
   children,
   onDismiss,
+  role,
   ...props
 }: NotificationProps) {
-  const variants = {
-    info: 'bg-[#EFF7F5] border-[#DCEFE9] text-[#17212B]',
-    success: 'bg-[#ECFDF5] border-[#A7F3D0] text-[#16865D]',
-    warning: 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]',
-    danger: 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]',
-  };
-
-  const badgeColors = {
-    info: 'text-[#087F75]',
-    success: 'text-[#16865D]',
-    warning: 'text-[#D99A32]',
-    danger: 'text-[#D9534F]',
-  };
+  const Icon = VARIANT_ICONS[variant];
+  const computedRole = role ?? (variant === 'danger' || variant === 'warning' ? 'alert' : 'status');
 
   return (
     <div
-      role="alert"
+      role={computedRole}
       className={cn(
-        'relative w-full rounded-lg border p-4 shadow-sm flex items-start gap-3',
-        variants[variant],
+        'relative w-full rounded-xl border p-4 shadow-sm flex items-start gap-3',
+        VARIANT_STYLES[variant],
         className,
       )}
       {...props}
     >
-      <div className={cn('text-lg font-bold select-none', badgeColors[variant])}>
-        {variant === 'info' && 'ℹ'}
-        {variant === 'success' && '✓'}
-        {variant === 'warning' && '⚠'}
-        {variant === 'danger' && '✕'}
-      </div>
+      <Icon className={cn('w-5 h-5 shrink-0 mt-0.5', ICON_STYLES[variant])} aria-hidden="true" />
 
-      <div className="flex-1 text-sm">
-        {title && <h5 className="font-semibold leading-none tracking-tight mb-1">{title}</h5>}
-        <div className="text-sm opacity-90">{children}</div>
+      <div className="flex-1 min-w-0 text-sm">
+        {title && <p className="font-semibold leading-snug tracking-tight mb-1">{title}</p>}
+        <div className="text-sm leading-relaxed opacity-95">{children}</div>
       </div>
 
       {onDismiss && (
         <button
+          type="button"
           onClick={onDismiss}
-          className="text-gray-400 hover:text-gray-600 text-sm font-semibold p-1 leading-none cursor-pointer"
-          aria-label="Dismiss"
+          className="rounded-lg p-1 text-nexus-muted hover:text-nexus-text hover:bg-nexus-surface-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary cursor-pointer"
+          aria-label="Dismiss notification"
         >
-          ✕
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
       )}
     </div>
