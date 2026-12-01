@@ -1,112 +1,155 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Button, Input, Card, CardHeader, CardContent, CardFooter, Badge } from '@aeo-nexus/ui';
+import * as React from 'react';
+import Link from 'next/link';
+import {
+  Badge,
+  BrandLogo,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  Input,
+  Notification,
+  ThemeToggle,
+  buttonVariants,
+} from '@aeo-nexus/ui';
+import { ArrowRightIcon } from '../../components/common/agency-icons';
 
 export default function AgencyLoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [rememberDevice, setRememberDevice] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [validated, setValidated] = React.useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setLoading(true);
-
-    try {
-      const res = await fetch('http://localhost:4000/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const json = await res.json();
-      if (!res.ok || json.success === false) {
-        throw new Error(json?.error?.message || json?.message || 'Invalid agency credentials');
-      }
-
-      if (json.data?.tokens?.accessToken) {
-        sessionStorage.setItem('accessToken', json.data.tokens.accessToken);
-        sessionStorage.setItem('user', JSON.stringify(json.data.user));
-      }
-
-      router.push('/');
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Login failed');
-    } finally {
-      setLoading(false);
+    const cleaned = email.trim();
+    if (!cleaned || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setError('Please enter a valid agency partner email address.');
+      return;
     }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+    setError(null);
+    setValidated(true);
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#6554E8] text-white font-bold text-xl mb-3 shadow-md">
-            AG
+    <div className="min-h-screen flex flex-col bg-nexus-bg text-nexus-text">
+      <header className="h-16 border-b border-nexus-border bg-nexus-surface/95">
+        <div className="max-w-5xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+          >
+            <BrandLogo subtitle="Agency Portal" size="sm" />
+          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link href="/" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              Open Agency Cockpit
+            </Link>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Agency Portal</h1>
-          <p className="text-sm text-slate-500 mt-1">Multi-Client Partner Management Plane</p>
         </div>
+      </header>
 
-        <Card className="border border-slate-200/80 shadow-sm bg-white">
-          <CardHeader className="pb-4 flex flex-row items-center justify-between space-y-0">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Partner Access</h2>
-              <p className="text-xs text-slate-500">Sign in to manage client workspaces and campaigns</p>
-            </div>
-            <Badge className="bg-[#EEF0FF] text-[#6554E8] border-[#6554E8]/20">Agency</Badge>
-          </CardHeader>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 flex items-center justify-center px-4 py-10 sm:py-14 outline-none"
+      >
+        <div className="w-full max-w-md space-y-5">
+          <div className="text-center space-y-2">
+            <Badge variant="primary" size="sm">
+              Partner Auth UI Preview
+            </Badge>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-nexus-text">
+              Agency Partner Sign-In
+            </h1>
+            <p className="text-sm text-nexus-muted leading-relaxed">
+              Manage isolated client workspaces, delivery teams, proposals, and pooled quotas.
+            </p>
+          </div>
 
-          <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-4">
-              {error && (
-                <div className="p-3 text-xs rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">
-                  {error}
+          <Notification variant="info" title="Frontend-Only Auth Preview">
+            No authentication API call is made, and no session or token is written to browser
+            storage. Future backend dependency:{' '}
+            <code className="font-mono text-xs">POST /auth/login</code> (Agency Partner RBAC).
+          </Notification>
+
+          <Card>
+            <CardContent className="p-6">
+              {validated ? (
+                <div className="space-y-4">
+                  <Notification
+                    variant="success"
+                    title="Client-side validation passed (No live session created)"
+                  >
+                    Credentials were validated locally only and were not transmitted to any server.
+                    Explore the interactive Agency Portal preview below.
+                  </Notification>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Link
+                      href="/"
+                      className={buttonVariants({ variant: 'primary', className: 'flex-1' })}
+                    >
+                      Enter Agency Cockpit <ArrowRightIcon className="w-4 h-4" />
+                    </Link>
+                    <Button variant="outline" onClick={() => setValidated(false)}>
+                      Edit Form
+                    </Button>
+                  </div>
                 </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                  {error && (
+                    <Notification variant="danger" title="Check your inputs">
+                      {error}
+                    </Notification>
+                  )}
+                  <Input
+                    label="Agency Partner Email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="partner@agency.example"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    required
+                  />
+                  <Input
+                    label="Password"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="At least 8 characters"
+                    hint="Validated locally only — never sent over the network in Stage F4."
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    required
+                  />
+                  <Checkbox
+                    label="Remember partner device (UI preview only)"
+                    checked={rememberDevice}
+                    onChange={(e) => setRememberDevice(e.target.checked)}
+                  />
+                  <Button type="submit" variant="primary" className="w-full">
+                    Validate Partner Sign-In Preview
+                  </Button>
+                </form>
               )}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5" htmlFor="email">
-                  Agency Partner Email
-                </label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="operator@agency.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5" htmlFor="password">
-                  Password
-                </label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
             </CardContent>
-
-            <CardFooter className="flex flex-col gap-3 pt-2">
-              <Button type="submit" disabled={loading} className="w-full bg-[#6554E8] hover:bg-[#5242d4] text-white">
-                {loading ? 'Authenticating...' : 'Sign In as Agency Partner'}
-              </Button>
-            </CardFooter>
-          </form>
-        </Card>
-      </div>
+          </Card>
+        </div>
+      </main>
     </div>
   );
 }
-

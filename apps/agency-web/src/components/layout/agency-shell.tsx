@@ -1,74 +1,208 @@
 'use client';
 
-import React, { useState } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Badge } from '@aeo-nexus/ui';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  Avatar,
+  Badge,
+  BrandLogo,
+  BreadcrumbItem,
+  Breadcrumbs,
+  Button,
+  CommandPalette,
+  CommandPaletteItem,
+  DropdownMenu,
+  ThemeToggle,
+  cn,
+  useFocusTrap,
+} from '@aeo-nexus/ui';
+import { useAgencyPreview } from '../../context/agency-preview-context';
+import {
+  ArchiveIcon,
+  BarChartIcon,
+  BellIcon,
+  BriefcaseIcon,
+  BuildingIcon,
+  CheckSquareIcon,
+  ClipboardCheckIcon,
+  CloseIcon,
+  CreditCardIcon,
+  DashboardIcon,
+  FileTextIcon,
+  FolderIcon,
+  LayersIcon,
+  MenuIcon,
+  SearchIcon,
+  SettingsIcon,
+  SparklesIcon,
+  UsersIcon,
+} from '../common/agency-icons';
 
-interface NavItem {
+interface AgencyNavItem {
   name: string;
   href: string;
-  icon: string;
+  icon: React.ComponentType<{ className?: string }>;
   badge?: string;
 }
 
-const AGENCY_NAV_PRIMARY: NavItem[] = [
-  { name: 'Agency Overview', href: '/', icon: '📊' },
-  { name: 'Clients', href: '/clients', icon: '🏢' },
-  { name: 'Workspaces', href: '/workspaces', icon: '📦' },
-  { name: 'Projects', href: '/projects', icon: '📁' },
-  { name: 'AI Studios', href: '/studios', icon: '✨', badge: '28' },
-  { name: 'Campaigns', href: '/campaigns', icon: '📢' },
-  { name: 'Automations', href: '/automations', icon: '⚡' },
-  { name: 'Assets', href: '/assets', icon: '🗄️' },
-  { name: 'Reports', href: '/reports', icon: '📈' },
+const NAV_OPERATIONS: AgencyNavItem[] = [
+  { name: 'Agency Overview', href: '/', icon: DashboardIcon },
+  { name: 'Clients', href: '/clients', icon: BuildingIcon },
+  { name: 'Onboarding', href: '/onboarding', icon: ClipboardCheckIcon },
+  { name: 'Workspaces', href: '/workspaces', icon: LayersIcon },
+  { name: 'Projects', href: '/projects', icon: FolderIcon },
+  { name: 'Tasks & Workload', href: '/tasks', icon: CheckSquareIcon },
 ];
 
-const AGENCY_NAV_SECONDARY: NavItem[] = [
-  { name: 'Team Staff', href: '/team', icon: '👥' },
-  { name: 'Integrations', href: '/integrations', icon: '🧩' },
-  { name: 'Billing & Quotas', href: '/billing', icon: '💳' },
-  { name: 'Agency Settings', href: '/settings', icon: '⚙️' },
+const NAV_GROWTH: AgencyNavItem[] = [
+  { name: 'AI Studios', href: '/studios', icon: SparklesIcon, badge: '28' },
+  { name: 'Service Packages', href: '/services', icon: BriefcaseIcon },
+  { name: 'Proposals & Decks', href: '/proposals', icon: FileTextIcon },
+  { name: 'Reports & SLA', href: '/reports', icon: BarChartIcon },
+  { name: 'Agency Assets', href: '/assets', icon: ArchiveIcon },
+];
+
+const NAV_ADMIN: AgencyNavItem[] = [
+  { name: 'Notifications', href: '/notifications', icon: BellIcon },
+  { name: 'Team & Roles', href: '/team', icon: UsersIcon },
+  { name: 'Billing & Quotas', href: '/billing', icon: CreditCardIcon },
+  { name: 'Agency Settings', href: '/settings', icon: SettingsIcon },
 ];
 
 export interface AgencyShellProps {
   children: React.ReactNode;
+  breadcrumbs?: BreadcrumbItem[];
 }
 
-export function AgencyShell({ children }: AgencyShellProps) {
+export function AgencyShell({ children, breadcrumbs }: AgencyShellProps) {
   const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const router = useRouter();
+  const {
+    clients,
+    selectedClientId,
+    setSelectedClientId,
+    unreadCount,
+    agencyProfile,
+  } = useAgencyPreview();
 
-  const renderNavLinks = (items: NavItem[]) => (
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [commandOpen, setCommandOpen] = React.useState(false);
+  const mobileDrawerRef = React.useRef<HTMLDivElement>(null);
+  const mobileCloseRef = React.useRef<HTMLButtonElement>(null);
+
+  useFocusTrap({
+    isOpen: mobileOpen,
+    containerRef: mobileDrawerRef,
+    onClose: () => setMobileOpen(false),
+    closeOnEscape: true,
+    initialFocusRef: mobileCloseRef,
+    lockBodyScroll: true,
+  });
+
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const commandItems = React.useMemo<CommandPaletteItem[]>(() => {
+    const pageCommands: CommandPaletteItem[] = [
+      ...NAV_OPERATIONS,
+      ...NAV_GROWTH,
+      ...NAV_ADMIN,
+    ].map((item) => ({
+      id: `nav-${item.href}`,
+      label: item.name,
+      group: 'Agency Pages',
+      route: item.href,
+    }));
+
+    const clientCommands: CommandPaletteItem[] = clients.map((c) => ({
+      id: `client-${c.id}`,
+      label: c.name,
+      description: `${c.industry} • Lead: ${c.accountLead}`,
+      group: 'Managed Clients',
+      route: `/clients/${c.id}`,
+    }));
+
+    return [...pageCommands, ...clientCommands];
+  }, [clients]);
+
+  const renderClientSwitcher = (selectId: string) => (
+    <div className="rounded-xl border border-nexus-border bg-nexus-bg p-3 space-y-1.5">
+      <label
+        htmlFor={selectId}
+        className="block text-[10px] font-semibold uppercase tracking-wider text-nexus-muted"
+      >
+        Active Client Filter
+      </label>
+      <select
+        id={selectId}
+        value={selectedClientId}
+        onChange={(e) => setSelectedClientId(e.target.value)}
+        className="w-full rounded-lg border border-nexus-border bg-nexus-surface px-2.5 py-1.5 text-xs font-medium text-nexus-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+      >
+        <option value="ALL">All Managed Clients ({clients.length})</option>
+        {clients.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const renderNavSection = (title: string, items: AgencyNavItem[]) => (
     <div className="space-y-1">
+      <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-nexus-muted mb-1.5">
+        {title}
+      </p>
       {items.map((item) => {
+        const Icon = item.icon;
         const isActive =
           item.href === '/'
             ? pathname === '/'
-            : pathname.startsWith(item.href);
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const dynamicBadge =
+          item.href === '/notifications' && unreadCount > 0
+            ? String(unreadCount)
+            : item.href === '/clients'
+              ? String(clients.length)
+              : item.badge;
 
         return (
           <Link
-            key={item.name}
+            key={item.href}
             href={item.href}
-            onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center justify-between px-3.5 py-2.5 text-xs font-medium rounded-xl transition-all duration-150 ${
+            aria-current={isActive ? 'page' : undefined}
+            onClick={() => setMobileOpen(false)}
+            className={cn(
+              'flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary',
               isActive
-                ? 'bg-[#087F75] text-white shadow-xs font-semibold'
-                : 'text-[#667085] hover:bg-[#EFF7F5] hover:text-[#087F75]'
-            }`}
+                ? 'bg-nexus-primary text-nexus-primary-fg font-semibold shadow-sm'
+                : 'text-nexus-text-secondary hover:bg-nexus-surface-hover hover:text-nexus-text',
+            )}
           >
-            <div className="flex items-center gap-3">
-              <span className="text-sm shrink-0">{item.icon}</span>
-              <span>{item.name}</span>
-            </div>
-            {item.badge && (
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{item.name}</span>
+            </span>
+            {dynamicBadge && (
               <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-[#EFF7F5] text-[#087F75]'
-                }`}
+                className={cn(
+                  'text-[10px] px-1.5 py-0.5 rounded-full font-semibold tabular-nums',
+                  isActive
+                    ? 'bg-white/20 text-white'
+                    : 'bg-nexus-light-teal text-nexus-primary',
+                )}
               >
-                {item.badge}
+                {dynamicBadge}
               </span>
             )}
           </Link>
@@ -77,145 +211,207 @@ export function AgencyShell({ children }: AgencyShellProps) {
     </div>
   );
 
+  const selectedClient =
+    selectedClientId === 'ALL' ? null : clients.find((c) => c.id === selectedClientId) ?? null;
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFBFA] font-sans antialiased text-[#17212B]">
-      {/* Top Header Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E6EBE9] px-4 lg:px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+    <div className="min-h-screen flex flex-col bg-nexus-bg text-nexus-text">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-40 h-16 border-b border-nexus-border bg-nexus-surface/95 backdrop-blur-sm px-4 lg:px-6 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 text-[#667085] hover:text-[#17212B] hover:bg-[#EFF7F5] rounded-lg transition"
-            aria-label="Toggle menu"
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open agency navigation menu"
+            aria-expanded={mobileOpen}
+            className="lg:hidden p-2 rounded-lg text-nexus-muted hover:text-nexus-text hover:bg-nexus-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
           >
-            {mobileMenuOpen ? '✕' : '☰'}
+            <MenuIcon className="w-5 h-5" />
           </button>
 
-          <Link href="/" className="flex items-center gap-2.5 select-none" aria-label="Agency Portal Home">
-            <div className="w-8 h-8 rounded-lg bg-[#EFF7F5] flex items-center justify-center text-[#087F75] shadow-xs">
-              <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5">
-                <path
-                  d="M19.5 3.5C13.5 3.5 8 8 7 14C6.5 17 4 19.5 2 20.5C5 21.5 8.5 20.5 10.5 18.5C15.5 13.5 20.5 9.5 19.5 3.5Z"
-                  fill="#087F75"
-                />
-                <path
-                  d="M7 14L14 7"
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-sm tracking-tight text-[#17212B] leading-none">
-                AEO Nexus
-              </span>
-              <span className="text-[10px] font-semibold text-[#087F75] uppercase tracking-wider mt-0.5">
-                Agency Portal
-              </span>
-            </div>
+          <Link
+            href="/"
+            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary shrink-0"
+          >
+            <BrandLogo subtitle="Agency Portal" size="sm" />
           </Link>
 
-          <Badge variant="secondary" className="hidden sm:inline-flex bg-[#FAFBFA] text-[#667085] border-[#E6EBE9] text-[10px]">
-            Portal Shell (Preview)
+          <Badge variant="primary" size="sm" className="hidden xl:inline-flex">
+            Frontend Preview
           </Badge>
+
+          {selectedClient && (
+            <div className="hidden md:flex items-center gap-1.5 pl-2 border-l border-nexus-border min-w-0">
+              <Badge variant="outline" size="sm" className="truncate max-w-[180px]">
+                Client: {selectedClient.name}
+              </Badge>
+              <button
+                type="button"
+                onClick={() => setSelectedClientId('ALL')}
+                className="text-[11px] text-nexus-primary hover:underline rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+              >
+                Clear
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Right Search, Actions & Profile */}
-        <div className="flex items-center gap-3">
-          <div className="relative hidden md:block">
-            <input
-              type="text"
-              placeholder="Search clients, workspaces, reports..."
-              className="w-64 pl-4 pr-3.5 py-1.5 text-xs bg-[#FAFBFA] border border-[#E6EBE9] rounded-full text-[#17212B] placeholder-[#667085] focus:outline-none focus:ring-1 focus:ring-[#087F75] focus:border-[#087F75] transition"
-            />
-          </div>
+        {/* Right Controls */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            aria-label="Open quick command palette"
+            className="hidden sm:flex items-center gap-2.5 h-9 px-3 rounded-xl border border-nexus-border bg-nexus-bg hover:bg-nexus-surface-hover text-xs text-nexus-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+          >
+            <SearchIcon className="w-3.5 h-3.5" />
+            <span>Search clients, studios, pages...</span>
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-nexus-surface border border-nexus-border text-nexus-muted">
+              ⌘K
+            </kbd>
+          </button>
 
-          <div className="flex items-center gap-2 pl-2 border-l border-[#E6EBE9]">
-            <div className="w-8 h-8 rounded-full bg-[#EFF7F5] border border-[#DCEFE9] text-[#087F75] font-bold text-xs flex items-center justify-center">
-              AG
-            </div>
-            <div className="hidden sm:block text-left">
-              <p className="text-xs font-semibold text-[#17212B]">Agency Account</p>
-              <p className="text-[10px] text-[#667085]">Unconnected Session</p>
-            </div>
-          </div>
+          <Link
+            href="/notifications"
+            aria-label={`Agency notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+            className="relative p-2 rounded-lg text-nexus-muted hover:text-nexus-text hover:bg-nexus-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+          >
+            <BellIcon className="w-4 h-4" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-nexus-primary text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                {unreadCount}
+              </span>
+            )}
+          </Link>
+
+          <ThemeToggle />
+
+          <DropdownMenu
+            align="right"
+            triggerLabel="Agency account menu"
+            trigger={
+              <span className="flex items-center gap-2 pl-2 border-l border-nexus-border cursor-pointer">
+                <Avatar name="Elena Vance" size="sm" />
+                <span className="hidden md:block text-left">
+                  <span className="block text-xs font-semibold text-nexus-text leading-tight">
+                    Elena Vance
+                  </span>
+                  <span className="block text-[10px] text-nexus-muted leading-tight truncate max-w-[130px]">
+                    {agencyProfile.agencyName}
+                  </span>
+                </span>
+              </span>
+            }
+            items={[
+              { id: 'overview', label: 'Agency Overview', onSelect: () => router.push('/') },
+              { id: 'clients', label: 'Client Directory', onSelect: () => router.push('/clients') },
+              { id: 'team', label: 'Team & Assignments', onSelect: () => router.push('/team') },
+              { id: 'billing', label: 'Billing & Quotas', onSelect: () => router.push('/billing') },
+              { id: 'settings', label: 'Agency Settings', onSelect: () => router.push('/settings') },
+              { id: 'login', label: 'Partner Sign-In Preview', onSelect: () => router.push('/login') },
+            ]}
+          />
         </div>
       </header>
 
-      {/* Main Container */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex min-h-0">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-[#E6EBE9] p-4 shrink-0 overflow-y-auto justify-between">
-          <div className="space-y-6">
-            <div className="p-3 rounded-xl border border-[#E6EBE9] bg-[#FAFBFA]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#EFF7F5] border border-[#DCEFE9] flex items-center justify-center text-[#087F75] shrink-0 font-bold text-xs">
-                  AG
-                </div>
-                <div className="truncate flex-1">
-                  <p className="text-xs font-semibold text-[#17212B] truncate">Agency Workspace</p>
-                  <p className="text-[10px] text-[#667085]">Multi-Client Layout</p>
-                </div>
-              </div>
+        <aside
+          aria-label="Agency portal navigation"
+          className="hidden lg:flex flex-col w-64 shrink-0 border-r border-nexus-border bg-nexus-surface p-4 justify-between gap-5 overflow-y-auto"
+        >
+          <div className="space-y-5">
+            {renderClientSwitcher('desktop-client-switcher')}
+            {renderNavSection('Client Operations', NAV_OPERATIONS)}
+            <div className="pt-3 border-t border-nexus-border">
+              {renderNavSection('Delivery & Growth', NAV_GROWTH)}
             </div>
-
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#667085] px-3 mb-2">
-                Agency Operations
-              </p>
-              {renderNavLinks(AGENCY_NAV_PRIMARY)}
-            </div>
-
-            <div className="pt-2 border-t border-[#E6EBE9]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#667085] px-3 mb-2">
-                Administration
-              </p>
-              {renderNavLinks(AGENCY_NAV_SECONDARY)}
+            <div className="pt-3 border-t border-nexus-border">
+              {renderNavSection('Agency Admin', NAV_ADMIN)}
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#E6EBE9]">
-            <div className="bg-[#FAFBFA] border border-[#E6EBE9] rounded-xl p-3 text-center">
-              <p className="text-[11px] font-semibold text-[#17212B]">Tenant Orchestration</p>
-              <p className="text-[10px] text-[#667085] mt-0.5">Backend API Connection in Progress</p>
-            </div>
+          <div className="rounded-xl border border-nexus-border bg-nexus-bg p-3 space-y-1">
+            <p className="text-xs font-semibold text-nexus-text truncate">
+              {agencyProfile.agencyName}
+            </p>
+            <p className="text-[11px] text-nexus-muted leading-snug">
+              Local preview data only. Live tenant APIs connect in backend stages.
+            </p>
           </div>
         </aside>
 
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
+        {/* Mobile Focus-Trapped Drawer */}
+        {mobileOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
             <div
-              className="fixed inset-0 bg-black/30 backdrop-blur-xs"
-              onClick={() => setMobileMenuOpen(false)}
+              className="fixed inset-0 bg-nexus-text/50 backdrop-blur-sm"
+              onClick={() => setMobileOpen(false)}
+              aria-hidden="true"
             />
-            <div className="relative w-72 max-w-[85vw] bg-white h-full p-4 flex flex-col shadow-xl z-10 overflow-y-auto">
-              <div className="flex items-center justify-between pb-4 border-b border-[#E6EBE9] mb-4">
-                <span className="font-bold text-base text-[#17212B]">Nexus Agency</span>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-1.5 text-[#667085] hover:text-[#17212B] rounded-lg"
+            <div
+              ref={mobileDrawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Agency navigation menu"
+              tabIndex={-1}
+              className="relative z-10 w-72 max-w-[85vw] h-full bg-nexus-surface border-r border-nexus-border p-4 flex flex-col gap-5 overflow-y-auto shadow-modal outline-none"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-nexus-border">
+                <BrandLogo subtitle="Agency Portal" size="sm" />
+                <Button
+                  ref={mobileCloseRef}
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close navigation menu"
+                  onClick={() => setMobileOpen(false)}
                 >
-                  ✕
-                </button>
+                  <CloseIcon className="w-4 h-4" />
+                </Button>
               </div>
 
-              <div className="space-y-4 flex-1">
-                {renderNavLinks(AGENCY_NAV_PRIMARY)}
-                <div className="pt-2 border-t border-[#E6EBE9]">
-                  {renderNavLinks(AGENCY_NAV_SECONDARY)}
-                </div>
+              {renderClientSwitcher('mobile-client-switcher')}
+              {renderNavSection('Client Operations', NAV_OPERATIONS)}
+              <div className="pt-3 border-t border-nexus-border">
+                {renderNavSection('Delivery & Growth', NAV_GROWTH)}
+              </div>
+              <div className="pt-3 border-t border-nexus-border">
+                {renderNavSection('Agency Admin', NAV_ADMIN)}
               </div>
             </div>
           </div>
         )}
 
-        {/* Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#FAFBFA]">
-          {children}
+        {/* Main Content */}
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8 outline-none"
+        >
+          <div className="max-w-7xl mx-auto space-y-5">
+            {breadcrumbs && breadcrumbs.length > 0 && (
+              <Breadcrumbs
+                items={[{ label: 'Agency', href: '/' }, ...breadcrumbs]}
+                renderLink={({ href, className, 'aria-label': ariaLabel, children: linkChildren }) => (
+                  <Link href={href} className={className} aria-label={ariaLabel}>
+                    {linkChildren}
+                  </Link>
+                )}
+              />
+            )}
+            {children}
+          </div>
         </main>
       </div>
+
+      <CommandPalette
+        isOpen={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        onOpen={() => setCommandOpen(true)}
+        onNavigate={(route) => router.push(route)}
+        extraItems={commandItems}
+        placeholder="Jump to a client, agency page, or AI studio..."
+      />
     </div>
   );
 }
