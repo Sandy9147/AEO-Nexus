@@ -1,127 +1,134 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Button, Input, Card, CardHeader, CardContent, CardFooter, Badge } from '@aeo-nexus/ui';
+import * as React from 'react';
+import Link from 'next/link';
+import {
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  Input,
+  Notification,
+  buttonVariants,
+} from '@aeo-nexus/ui';
+import { AdminAuthShell } from '../../components/auth/admin-auth-shell';
+import { ArrowRightIcon } from '../../components/common/admin-icons';
 
 export default function AdminLoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [trustDevice, setTrustDevice] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [validated, setValidated] = React.useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setLoading(true);
-
-    try {
-      const res = await fetch('http://localhost:4000/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const json = await res.json();
-      if (!res.ok || json.success === false) {
-        throw new Error(json?.error?.message || json?.message || 'Invalid admin credentials');
-      }
-
-      const platformRole = json.data?.user?.platformRole;
-      if (
-        !platformRole ||
-        (platformRole !== 'PLATFORM_ADMIN' &&
-          platformRole !== 'PLATFORM_SUPER_ADMIN' &&
-          platformRole !== 'SUPPORT_AGENT' &&
-          platformRole !== 'BILLING_OPERATOR')
-      ) {
-        throw new Error(
-          'Access Denied: Your account does not possess Platform Administrative privileges.',
-        );
-      }
-
-      if (json.data?.tokens?.accessToken) {
-        sessionStorage.setItem('accessToken', json.data.tokens.accessToken);
-        sessionStorage.setItem('user', JSON.stringify(json.data.user));
-      }
-
-      router.push('/');
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Platform login failed');
-    } finally {
-      setLoading(false);
+    const cleaned = email.trim();
+    if (!cleaned || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setError('Enter a valid operator email address.');
+      return;
     }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    setError(null);
+    setValidated(true);
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-800 text-blue-400 border border-slate-700 font-mono font-bold text-xl mb-3 shadow-lg">
-            ⚡
-          </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Platform Administration</h1>
-          <p className="text-sm text-slate-400 mt-1">AEO Nexus Internal Operations</p>
-        </div>
-
-        <Card className="border border-slate-800 bg-slate-850 shadow-xl bg-slate-800/90 text-white">
-          <CardHeader className="pb-4 flex flex-row items-center justify-between space-y-0">
-            <div>
-              <h2 className="text-lg font-semibold text-white">Staff Login</h2>
-              <p className="text-xs text-slate-400">Strict platform authorization required</p>
+    <AdminAuthShell
+      badge="Platform Operations Auth Preview"
+      title="Admin Console Sign-In"
+      subtitle="Restricted to authorized platform administrators, support agents, billing operators, and moderators."
+      endpointNote="POST /auth/login (Platform RBAC)"
+    >
+      <Card>
+        <CardContent className="p-6">
+          {validated ? (
+            <div className="space-y-4">
+              <Notification
+                variant="success"
+                title="Client-side validation passed — no real login occurred"
+              >
+                Your credentials were validated locally only and were <strong>not</strong> sent to
+                any server. No session or auth token was created.
+              </Notification>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Link
+                  href="/"
+                  className={buttonVariants({ variant: 'primary', className: 'flex-1' })}
+                >
+                  Open Dashboard Preview <ArrowRightIcon className="w-4 h-4" />
+                </Link>
+                <Button variant="outline" onClick={() => setValidated(false)}>
+                  Edit Form
+                </Button>
+              </div>
             </div>
-            <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/30">Platform Ops</Badge>
-          </CardHeader>
-
-          <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-4">
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               {error && (
-                <div className="p-3 text-xs rounded-lg bg-red-950/80 border border-red-800 text-red-300 font-medium">
+                <Notification variant="danger" title="Validation error">
                   {error}
-                </div>
+                </Notification>
               )}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5" htmlFor="email">
-                  Operator Email
-                </label>
+              <Input
+                label="Operator Email"
+                type="email"
+                autoComplete="email"
+                placeholder="operator@aeonexus.example"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError(null);
+                }}
+                required
+              />
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-nexus-text">Password</span>
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-medium text-nexus-primary hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
                 <Input
-                  id="email"
-                  type="email"
-                  placeholder="admin@aeonexus.internal"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="bg-slate-900 border-slate-700 text-white placeholder-slate-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5" htmlFor="password">
-                  Password
-                </label>
-                <Input
-                  id="password"
                   type="password"
-                  placeholder="••••••••"
+                  aria-label="Password"
+                  autoComplete="current-password"
+                  placeholder="At least 8 characters"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError(null);
+                  }}
                   required
-                  className="bg-slate-900 border-slate-700 text-white placeholder-slate-500"
                 />
               </div>
-            </CardContent>
-
-            <CardFooter className="flex flex-col gap-3 pt-2">
-              <Button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-500 text-white">
-                {loading ? 'Authenticating...' : 'Authorize Platform Console'}
+              <Checkbox
+                label="Remember this operator device (UI preview only)"
+                checked={trustDevice}
+                onChange={(e) => setTrustDevice(e.target.checked)}
+              />
+              <Button type="submit" variant="primary" className="w-full">
+                Validate Sign-In Preview
               </Button>
-            </CardFooter>
-          </form>
-        </Card>
-      </div>
-    </div>
+            </form>
+          )}
+
+          <div className="mt-5 pt-4 border-t border-nexus-border flex flex-wrap items-center justify-between gap-2 text-xs text-nexus-muted">
+            <Link href="/access-denied" className="text-nexus-primary hover:underline">
+              Preview Access Denied
+            </Link>
+            <Link href="/session-expired" className="text-nexus-primary hover:underline">
+              Preview Session Expired
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+    </AdminAuthShell>
   );
 }
-

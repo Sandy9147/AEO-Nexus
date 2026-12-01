@@ -1,74 +1,189 @@
 'use client';
 
-import React, { useState } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Badge } from '@aeo-nexus/ui';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  Avatar,
+  Badge,
+  BrandLogo,
+  BreadcrumbItem,
+  Breadcrumbs,
+  Button,
+  CommandPalette,
+  CommandPaletteItem,
+  DropdownMenu,
+  ThemeToggle,
+  cn,
+  useFocusTrap,
+} from '@aeo-nexus/ui';
+import { useAdminPreview } from '../../context/admin-preview-context';
+import {
+  ActivityIcon,
+  BellIcon,
+  BuildingIcon,
+  CloseIcon,
+  CreditCardIcon,
+  DashboardIcon,
+  FileTextIcon,
+  FolderIcon,
+  LifeBuoyIcon,
+  MenuIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShieldIcon,
+  SparklesIcon,
+  UsersIcon,
+} from '../common/admin-icons';
 
-interface NavItem {
+interface AdminNavItem {
   name: string;
   href: string;
-  icon: string;
+  icon: React.ComponentType<{ className?: string }>;
   badge?: string;
 }
 
-const ADMIN_NAV_PRIMARY: NavItem[] = [
-  { name: 'Overview', href: '/', icon: '📊' },
-  { name: 'Users', href: '/users', icon: '👤' },
-  { name: 'Workspaces', href: '/workspaces', icon: '🏢' },
-  { name: 'Projects', href: '/projects', icon: '📁' },
-  { name: 'Studios', href: '/studios', icon: '✨', badge: '28' },
-  { name: 'AI Jobs', href: '/ai-jobs', icon: '⚡' },
-  { name: 'Provider Operations', href: '/providers', icon: '🔌' },
-  { name: 'Content Moderation', href: '/moderation', icon: '🛡️' },
-  { name: 'Support Tickets', href: '/support', icon: '🎧' },
+const NAV_OPERATIONS: AdminNavItem[] = [
+  { name: 'Admin Dashboard', href: '/', icon: DashboardIcon },
+  { name: 'Customers', href: '/customers', icon: UsersIcon },
+  { name: 'Agencies', href: '/agencies', icon: BuildingIcon },
+  { name: 'Projects', href: '/projects', icon: FolderIcon },
+  { name: 'Studios Catalog', href: '/studios', icon: SparklesIcon, badge: '28' },
 ];
 
-const ADMIN_NAV_SECONDARY: NavItem[] = [
-  { name: 'Billing Operations', href: '/billing', icon: '💳' },
-  { name: 'Reports', href: '/reports', icon: '📈' },
-  { name: 'Audit Logs', href: '/audit-logs', icon: '📜' },
-  { name: 'System Settings', href: '/settings', icon: '⚙️' },
+const NAV_PLATFORM: AdminNavItem[] = [
+  { name: 'Subscriptions', href: '/subscriptions', icon: CreditCardIcon },
+  { name: 'Content & Resources', href: '/content', icon: FileTextIcon },
+  { name: 'Support Tickets', href: '/support', icon: LifeBuoyIcon },
+  { name: 'Activity & Audit', href: '/activity', icon: ActivityIcon },
+];
+
+const NAV_GOVERNANCE: AdminNavItem[] = [
+  { name: 'Admin Team', href: '/team', icon: ShieldIcon },
+  { name: 'Notifications', href: '/notifications', icon: BellIcon },
+  { name: 'System Settings', href: '/settings', icon: SettingsIcon },
 ];
 
 export interface AdminShellProps {
   children: React.ReactNode;
+  breadcrumbs?: BreadcrumbItem[];
 }
 
-export function AdminShell({ children }: AdminShellProps) {
+export function AdminShell({ children, breadcrumbs }: AdminShellProps) {
   const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const router = useRouter();
+  const {
+    customers,
+    agencies,
+    tickets,
+    unreadCount,
+    systemSettings,
+    featureFlags,
+  } = useAdminPreview();
 
-  const renderNavLinks = (items: NavItem[]) => (
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [commandOpen, setCommandOpen] = React.useState(false);
+  const mobileDrawerRef = React.useRef<HTMLDivElement>(null);
+  const mobileCloseRef = React.useRef<HTMLButtonElement>(null);
+
+  useFocusTrap({
+    isOpen: mobileOpen,
+    containerRef: mobileDrawerRef,
+    onClose: () => setMobileOpen(false),
+    closeOnEscape: true,
+    initialFocusRef: mobileCloseRef,
+    lockBodyScroll: true,
+  });
+
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const openTicketCount = tickets.filter((t) => t.status !== 'RESOLVED').length;
+
+  const extraCommandItems = React.useMemo<CommandPaletteItem[]>(() => {
+    const navCmds: CommandPaletteItem[] = [
+      ...NAV_OPERATIONS,
+      ...NAV_PLATFORM,
+      ...NAV_GOVERNANCE,
+    ].map((item) => ({
+      id: `admin-nav-${item.href}`,
+      label: item.name,
+      group: 'Admin Pages',
+      route: item.href,
+    }));
+
+    const custCmds: CommandPaletteItem[] = customers.map((c) => ({
+      id: `cust-${c.id}`,
+      label: c.organization,
+      description: `${c.name} • ${c.accountType} (${c.status})`,
+      group: 'Customers',
+      route: `/customers/${c.id}`,
+    }));
+
+    const agCmds: CommandPaletteItem[] = agencies.map((a) => ({
+      id: `ag-${a.id}`,
+      label: a.name,
+      description: `${a.primaryContact} • ${a.verificationLabel}`,
+      group: 'Agencies',
+      route: `/agencies/${a.id}`,
+    }));
+
+    return [...navCmds, ...custCmds, ...agCmds];
+  }, [customers, agencies]);
+
+  const renderSection = (title: string, items: AdminNavItem[]) => (
     <div className="space-y-1">
+      <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-nexus-muted mb-1.5">
+        {title}
+      </p>
       {items.map((item) => {
+        const Icon = item.icon;
         const isActive =
           item.href === '/'
             ? pathname === '/'
-            : pathname.startsWith(item.href);
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const dynamicBadge =
+          item.href === '/notifications' && unreadCount > 0
+            ? String(unreadCount)
+            : item.href === '/support' && openTicketCount > 0
+              ? String(openTicketCount)
+              : item.badge;
 
         return (
           <Link
-            key={item.name}
+            key={item.href}
             href={item.href}
-            onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center justify-between px-3.5 py-2 text-xs font-medium rounded-xl transition-all duration-150 ${
+            aria-current={isActive ? 'page' : undefined}
+            onClick={() => setMobileOpen(false)}
+            className={cn(
+              'flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary',
               isActive
-                ? 'bg-[#087F75] text-white shadow-xs font-semibold'
-                : 'text-[#667085] hover:bg-[#EFF7F5] hover:text-[#087F75]'
-            }`}
+                ? 'bg-nexus-primary text-nexus-primary-fg font-semibold shadow-sm'
+                : 'text-nexus-text-secondary hover:bg-nexus-surface-hover hover:text-nexus-text',
+            )}
           >
-            <div className="flex items-center gap-3">
-              <span className="text-sm shrink-0">{item.icon}</span>
-              <span>{item.name}</span>
-            </div>
-            {item.badge && (
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{item.name}</span>
+            </span>
+            {dynamicBadge && (
               <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-[#EFF7F5] text-[#087F75]'
-                }`}
+                className={cn(
+                  'text-[10px] px-1.5 py-0.5 rounded-full font-semibold tabular-nums',
+                  isActive
+                    ? 'bg-white/20 text-white'
+                    : 'bg-nexus-light-teal text-nexus-primary',
+                )}
               >
-                {item.badge}
+                {dynamicBadge}
               </span>
             )}
           </Link>
@@ -78,132 +193,193 @@ export function AdminShell({ children }: AdminShellProps) {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFBFA] font-sans antialiased text-[#17212B]">
-      {/* Top Header Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E6EBE9] px-4 lg:px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+    <div className="min-h-screen flex flex-col bg-nexus-bg text-nexus-text">
+      {featureFlags.strictMaintenanceBanner && (
+        <div
+          role="status"
+          className="bg-nexus-warning-muted border-b border-nexus-warning/30 px-4 py-2 text-center text-xs font-medium text-nexus-warning-text"
+        >
+          {systemSettings.maintenanceNoticeBanner ||
+            'Scheduled maintenance banner preview is enabled (local UI preview only).'}
+        </div>
+      )}
+
+      {/* Top Header */}
+      <header className="sticky top-0 z-40 h-16 border-b border-nexus-border bg-nexus-surface/95 backdrop-blur-sm px-4 lg:px-6 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 text-[#667085] hover:text-[#17212B] hover:bg-[#EFF7F5] rounded-lg transition"
-            aria-label="Toggle menu"
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open admin navigation menu"
+            aria-expanded={mobileOpen}
+            className="lg:hidden p-2 rounded-lg text-nexus-muted hover:text-nexus-text hover:bg-nexus-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
           >
-            {mobileMenuOpen ? '✕' : '☰'}
+            <MenuIcon className="w-5 h-5" />
           </button>
 
-          <Link href="/" className="flex items-center gap-2.5 select-none" aria-label="Admin Console Home">
-            <div className="w-8 h-8 rounded-lg bg-[#EFF7F5] flex items-center justify-center text-[#087F75] shadow-xs">
-              <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5">
-                <path
-                  d="M19.5 3.5C13.5 3.5 8 8 7 14C6.5 17 4 19.5 2 20.5C5 21.5 8.5 20.5 10.5 18.5C15.5 13.5 20.5 9.5 19.5 3.5Z"
-                  fill="#087F75"
-                />
-                <path
-                  d="M7 14L14 7"
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-sm tracking-tight text-[#17212B] leading-none">
-                AEO Nexus
-              </span>
-              <span className="text-[10px] font-semibold text-[#087F75] uppercase tracking-wider mt-0.5">
-                Admin Console
-              </span>
-            </div>
+          <Link
+            href="/"
+            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary shrink-0"
+          >
+            <BrandLogo subtitle="Admin Portal" size="sm" />
           </Link>
 
-          <Badge variant="secondary" className="hidden sm:inline-flex bg-[#FAFBFA] text-[#667085] border-[#E6EBE9] text-[10px]">
-            Governance Shell (Preview)
+          <Badge variant="primary" size="sm" className="hidden xl:inline-flex">
+            Frontend Preview
           </Badge>
         </div>
 
-        {/* Right Search, Actions & Profile */}
-        <div className="flex items-center gap-3">
-          <div className="relative hidden md:block">
-            <input
-              type="text"
-              placeholder="Search users, jobs, tenants..."
-              className="w-64 pl-4 pr-3.5 py-1.5 text-xs bg-[#FAFBFA] border border-[#E6EBE9] rounded-full text-[#17212B] placeholder-[#667085] focus:outline-none focus:ring-1 focus:ring-[#087F75] focus:border-[#087F75] transition"
-            />
-          </div>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            aria-label="Open admin command search"
+            className="hidden sm:flex items-center gap-2.5 h-9 px-3 rounded-xl border border-nexus-border bg-nexus-bg hover:bg-nexus-surface-hover text-xs text-nexus-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+          >
+            <SearchIcon className="w-3.5 h-3.5" />
+            <span>Search customers, agencies, studios...</span>
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-nexus-surface border border-nexus-border text-nexus-muted">
+              ⌘K
+            </kbd>
+          </button>
 
-          <div className="flex items-center gap-2 pl-2 border-l border-[#E6EBE9]">
-            <div className="w-8 h-8 rounded-full bg-[#EFF7F5] border border-[#DCEFE9] text-[#087F75] font-bold text-xs flex items-center justify-center">
-              AD
-            </div>
-            <div className="hidden sm:block text-left">
-              <p className="text-xs font-semibold text-[#17212B]">Admin Operator</p>
-              <p className="text-[10px] text-[#667085]">Unconnected Session</p>
-            </div>
-          </div>
+          <Link
+            href="/notifications"
+            aria-label={`Admin notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+            className="relative p-2 rounded-lg text-nexus-muted hover:text-nexus-text hover:bg-nexus-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+          >
+            <BellIcon className="w-4 h-4" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-nexus-primary text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                {unreadCount}
+              </span>
+            )}
+          </Link>
+
+          <ThemeToggle />
+
+          <DropdownMenu
+            align="right"
+            triggerLabel="Admin operator menu"
+            trigger={
+              <span className="flex items-center gap-2 pl-2 border-l border-nexus-border cursor-pointer">
+                <Avatar name="Daniel Park" size="sm" />
+                <span className="hidden md:block text-left">
+                  <span className="block text-xs font-semibold text-nexus-text leading-tight">
+                    Daniel Park
+                  </span>
+                  <span className="block text-[10px] text-nexus-muted leading-tight">
+                    Platform Admin (Preview)
+                  </span>
+                </span>
+              </span>
+            }
+            items={[
+              { id: 'dash', label: 'Admin Dashboard', onSelect: () => router.push('/') },
+              { id: 'team', label: 'Admin Team & Roles', onSelect: () => router.push('/team') },
+              { id: 'settings', label: 'System Settings', onSelect: () => router.push('/settings') },
+              { id: 'login', label: 'Staff Sign-In Preview', onSelect: () => router.push('/login') },
+              { id: 'denied', label: 'Access Denied Preview', onSelect: () => router.push('/access-denied') },
+              { id: 'expired', label: 'Session Expired Preview', onSelect: () => router.push('/session-expired') },
+            ]}
+          />
         </div>
       </header>
 
-      {/* Main Container */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex min-h-0">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-[#E6EBE9] p-4 shrink-0 overflow-y-auto justify-between">
-          <div className="space-y-6">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#667085] px-3 mb-2">
-                Platform Operations
-              </p>
-              {renderNavLinks(ADMIN_NAV_PRIMARY)}
+        <aside
+          aria-label="Admin portal navigation"
+          className="hidden lg:flex flex-col w-64 shrink-0 border-r border-nexus-border bg-nexus-surface p-4 justify-between gap-5 overflow-y-auto"
+        >
+          <div className="space-y-5">
+            {renderSection('Tenant Operations', NAV_OPERATIONS)}
+            <div className="pt-3 border-t border-nexus-border">
+              {renderSection('Platform & Support', NAV_PLATFORM)}
             </div>
-
-            <div className="pt-2 border-t border-[#E6EBE9]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#667085] px-3 mb-2">
-                Governance & Controls
-              </p>
-              {renderNavLinks(ADMIN_NAV_SECONDARY)}
+            <div className="pt-3 border-t border-nexus-border">
+              {renderSection('Governance', NAV_GOVERNANCE)}
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#E6EBE9]">
-            <div className="bg-[#FAFBFA] border border-[#E6EBE9] rounded-xl p-3 text-center">
-              <p className="text-[11px] font-semibold text-[#17212B]">Platform Governance Plane</p>
-              <p className="text-[10px] text-[#667085] mt-0.5">Authorization Isolated from Customer Data</p>
-            </div>
+          <div className="rounded-xl border border-nexus-border bg-nexus-bg p-3 space-y-1">
+            <p className="text-xs font-semibold text-nexus-text">Governance Plane</p>
+            <p className="text-[11px] text-nexus-muted leading-snug">
+              Isolated from customer private data. Local fixture preview only.
+            </p>
           </div>
         </aside>
 
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
+        {/* Mobile Focus-Trapped Drawer */}
+        {mobileOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
             <div
-              className="fixed inset-0 bg-black/30 backdrop-blur-xs"
-              onClick={() => setMobileMenuOpen(false)}
+              className="fixed inset-0 bg-nexus-text/50 backdrop-blur-sm"
+              onClick={() => setMobileOpen(false)}
+              aria-hidden="true"
             />
-            <div className="relative w-72 max-w-[85vw] bg-white h-full p-4 flex flex-col shadow-xl z-10 overflow-y-auto">
-              <div className="flex items-center justify-between pb-4 border-b border-[#E6EBE9] mb-4">
-                <span className="font-bold text-base text-[#17212B]">Admin Console</span>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-1.5 text-[#667085] hover:text-[#17212B] rounded-lg"
+            <div
+              ref={mobileDrawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Admin navigation menu"
+              tabIndex={-1}
+              className="relative z-10 w-72 max-w-[85vw] h-full bg-nexus-surface border-r border-nexus-border p-4 flex flex-col gap-5 overflow-y-auto shadow-modal outline-none"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-nexus-border">
+                <BrandLogo subtitle="Admin Portal" size="sm" />
+                <Button
+                  ref={mobileCloseRef}
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close navigation menu"
+                  onClick={() => setMobileOpen(false)}
                 >
-                  ✕
-                </button>
+                  <CloseIcon className="w-4 h-4" />
+                </Button>
               </div>
 
-              <div className="space-y-4 flex-1">
-                {renderNavLinks(ADMIN_NAV_PRIMARY)}
-                <div className="pt-2 border-t border-[#E6EBE9]">
-                  {renderNavLinks(ADMIN_NAV_SECONDARY)}
-                </div>
+              {renderSection('Tenant Operations', NAV_OPERATIONS)}
+              <div className="pt-3 border-t border-nexus-border">
+                {renderSection('Platform & Support', NAV_PLATFORM)}
+              </div>
+              <div className="pt-3 border-t border-nexus-border">
+                {renderSection('Governance', NAV_GOVERNANCE)}
               </div>
             </div>
           </div>
         )}
 
-        {/* Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#FAFBFA]">
-          {children}
+        {/* Main Content */}
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8 outline-none"
+        >
+          <div className="max-w-7xl mx-auto space-y-5">
+            {breadcrumbs && breadcrumbs.length > 0 && (
+              <Breadcrumbs
+                items={[{ label: 'Admin', href: '/' }, ...breadcrumbs]}
+                renderLink={({ href, className, 'aria-label': ariaLabel, children: linkChildren }) => (
+                  <Link href={href} className={className} aria-label={ariaLabel}>
+                    {linkChildren}
+                  </Link>
+                )}
+              />
+            )}
+            {children}
+          </div>
         </main>
       </div>
+
+      <CommandPalette
+        isOpen={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        onOpen={() => setCommandOpen(true)}
+        onNavigate={(route) => router.push(route)}
+        extraItems={extraCommandItems}
+        placeholder="Jump to a customer, agency, admin page, or AI studio..."
+      />
     </div>
   );
 }
