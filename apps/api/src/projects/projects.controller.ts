@@ -12,17 +12,31 @@ import {
 } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { JwtAuthGuard, RequestWithUser } from '../auth/guards/jwt-auth.guard';
+import { WorkspaceMembershipGuard } from '../auth/guards/workspace.guard';
+import {
+  WorkspaceRoleGuard,
+  RequireWorkspaceRoles,
+  WORKSPACE_ADMIN_ROLES,
+  WORKSPACE_WRITE_ROLES,
+} from '../auth/guards/workspace-role.guard';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import {
   CreateProjectRequest,
+  CreateProjectSchema,
   UpdateProjectRequest,
+  UpdateProjectSchema,
   CreateTaskRequest,
+  CreateTaskSchema,
   UpdateTaskRequest,
+  UpdateTaskSchema,
   CreateTaskCommentRequest,
+  CreateTaskCommentSchema,
   CreateProjectCommentRequest,
+  CreateProjectCommentSchema,
 } from '@aeo-nexus/contracts';
 
 @Controller('workspaces/:workspaceId')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, WorkspaceMembershipGuard, WorkspaceRoleGuard)
 export class ProjectsController {
   constructor(private readonly projectsService: ProjectsService) {}
 
@@ -49,10 +63,11 @@ export class ProjectsController {
   }
 
   @Post('projects')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createProject(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() body: CreateProjectRequest,
+    @Body(new ZodValidationPipe(CreateProjectSchema)) body: CreateProjectRequest,
   ) {
     const project = await this.projectsService.createProject(workspaceId, req.user.id, body);
     return {
@@ -77,11 +92,12 @@ export class ProjectsController {
   }
 
   @Patch('projects/:projectId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateProject(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
     @Param('projectId') projectId: string,
-    @Body() body: UpdateProjectRequest,
+    @Body(new ZodValidationPipe(UpdateProjectSchema)) body: UpdateProjectRequest,
   ) {
     const updated = await this.projectsService.updateProject(
       workspaceId,
@@ -97,6 +113,7 @@ export class ProjectsController {
   }
 
   @Post('projects/:projectId/archive')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async archiveProject(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
@@ -115,6 +132,7 @@ export class ProjectsController {
   }
 
   @Delete('projects/:projectId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteProject(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
@@ -153,10 +171,11 @@ export class ProjectsController {
   // ---------------------------------------------------------------------------
 
   @Post('tasks')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createTask(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() body: CreateTaskRequest,
+    @Body(new ZodValidationPipe(CreateTaskSchema)) body: CreateTaskRequest,
   ) {
     const task = await this.projectsService.createTask(workspaceId, req.user.id, body);
     return {
@@ -167,11 +186,12 @@ export class ProjectsController {
   }
 
   @Patch('tasks/:taskId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateTask(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
     @Param('taskId') taskId: string,
-    @Body() body: UpdateTaskRequest,
+    @Body(new ZodValidationPipe(UpdateTaskSchema)) body: UpdateTaskRequest,
   ) {
     const updated = await this.projectsService.updateTask(
       workspaceId,
@@ -187,6 +207,7 @@ export class ProjectsController {
   }
 
   @Delete('tasks/:taskId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async deleteTask(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
@@ -219,11 +240,12 @@ export class ProjectsController {
   }
 
   @Post('tasks/:taskId/comments')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createTaskComment(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
     @Param('taskId') taskId: string,
-    @Body() body: CreateTaskCommentRequest,
+    @Body(new ZodValidationPipe(CreateTaskCommentSchema)) body: CreateTaskCommentRequest,
   ) {
     const comment = await this.projectsService.createTaskComment(
       workspaceId,
@@ -261,11 +283,12 @@ export class ProjectsController {
   }
 
   @Post('projects/:projectId/comments')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createProjectComment(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
     @Param('projectId') projectId: string,
-    @Body() body: CreateProjectCommentRequest,
+    @Body(new ZodValidationPipe(CreateProjectCommentSchema)) body: CreateProjectCommentRequest,
   ) {
     const comment = await this.projectsService.createProjectComment(
       workspaceId,

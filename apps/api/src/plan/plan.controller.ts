@@ -11,6 +11,14 @@ import {
   Req,
 } from '@nestjs/common';
 import { JwtAuthGuard, RequestWithUser } from '../auth/guards/jwt-auth.guard';
+import { WorkspaceMembershipGuard } from '../auth/guards/workspace.guard';
+import {
+  WorkspaceRoleGuard,
+  RequireWorkspaceRoles,
+  WORKSPACE_ADMIN_ROLES,
+  WORKSPACE_MANAGER_ROLES,
+  WORKSPACE_WRITE_ROLES,
+} from '../auth/guards/workspace-role.guard';
 import { PlanService } from './plan.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import {
@@ -49,7 +57,7 @@ import {
 } from '@aeo-nexus/contracts';
 
 @Controller('workspaces/:workspaceId/plan')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, WorkspaceMembershipGuard, WorkspaceRoleGuard)
 export class PlanController {
   constructor(
     private readonly planService: PlanService,
@@ -85,6 +93,7 @@ export class PlanController {
   }
 
   @Post('strategies')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createPlan(
     @Param('workspaceId') workspaceId: string,
     @Req() req: RequestWithUser,
@@ -96,6 +105,7 @@ export class PlanController {
   }
 
   @Post('strategies/generate')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async generatePlan(
     @Param('workspaceId') workspaceId: string,
     @Req() req: RequestWithUser,
@@ -117,6 +127,7 @@ export class PlanController {
   }
 
   @Patch('strategies/:planId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updatePlan(
     @Param('workspaceId') workspaceId: string,
     @Param('planId') planId: string,
@@ -129,6 +140,7 @@ export class PlanController {
   }
 
   @Post('strategies/:planId/approve')
+  @RequireWorkspaceRoles(...WORKSPACE_MANAGER_ROLES)
   async approvePlan(
     @Param('workspaceId') workspaceId: string,
     @Param('planId') planId: string,
@@ -139,6 +151,7 @@ export class PlanController {
   }
 
   @Delete('strategies/:planId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deletePlan(
     @Param('workspaceId') workspaceId: string,
     @Param('planId') planId: string,
@@ -165,6 +178,7 @@ export class PlanController {
   }
 
   @Post('goals')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createGoal(
     @Param('workspaceId') workspaceId: string,
     @Req() req: RequestWithUser,
@@ -186,6 +200,7 @@ export class PlanController {
   }
 
   @Patch('goals/:goalId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateGoal(
     @Param('workspaceId') workspaceId: string,
     @Param('goalId') goalId: string,
@@ -198,6 +213,7 @@ export class PlanController {
   }
 
   @Post('goals/:goalId/progress')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async recordGoalProgress(
     @Param('workspaceId') workspaceId: string,
     @Param('goalId') goalId: string,
@@ -210,6 +226,7 @@ export class PlanController {
   }
 
   @Delete('goals/:goalId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteGoal(
     @Param('workspaceId') workspaceId: string,
     @Param('goalId') goalId: string,
@@ -236,6 +253,7 @@ export class PlanController {
   }
 
   @Post('initiatives')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createInitiative(
     @Param('workspaceId') workspaceId: string,
     @Req() req: RequestWithUser,
@@ -257,6 +275,7 @@ export class PlanController {
   }
 
   @Patch('initiatives/:initiativeId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateInitiative(
     @Param('workspaceId') workspaceId: string,
     @Param('initiativeId') initiativeId: string,
@@ -269,6 +288,7 @@ export class PlanController {
   }
 
   @Delete('initiatives/:initiativeId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteInitiative(
     @Param('workspaceId') workspaceId: string,
     @Param('initiativeId') initiativeId: string,
@@ -279,6 +299,7 @@ export class PlanController {
   }
 
   @Post('initiatives/:initiativeId/dependencies')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async addDependency(
     @Param('workspaceId') workspaceId: string,
     @Param('initiativeId') initiativeId: string,
@@ -291,6 +312,7 @@ export class PlanController {
   }
 
   @Delete('initiatives/:initiativeId/dependencies/:dependencyId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async removeDependency(
     @Param('workspaceId') workspaceId: string,
     @Param('initiativeId') initiativeId: string,
@@ -302,6 +324,7 @@ export class PlanController {
   }
 
   @Post('initiatives/:initiativeId/convert-to-project')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async convertInitiativeToProject(
     @Param('workspaceId') workspaceId: string,
     @Param('initiativeId') initiativeId: string,
@@ -328,6 +351,7 @@ export class PlanController {
   }
 
   @Post('roadmaps')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createRoadmap(
     @Param('workspaceId') workspaceId: string,
     @Req() req: RequestWithUser,
@@ -349,6 +373,7 @@ export class PlanController {
   }
 
   @Patch('roadmaps/:roadmapId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateRoadmap(
     @Param('workspaceId') workspaceId: string,
     @Param('roadmapId') roadmapId: string,
@@ -361,6 +386,7 @@ export class PlanController {
   }
 
   @Delete('roadmaps/:roadmapId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteRoadmap(
     @Param('workspaceId') workspaceId: string,
     @Param('roadmapId') roadmapId: string,
@@ -371,6 +397,7 @@ export class PlanController {
   }
 
   @Post('roadmaps/:roadmapId/phases')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createPhase(
     @Param('workspaceId') workspaceId: string,
     @Param('roadmapId') roadmapId: string,
@@ -383,6 +410,7 @@ export class PlanController {
   }
 
   @Patch('phases/:phaseId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updatePhase(
     @Param('workspaceId') workspaceId: string,
     @Param('phaseId') phaseId: string,
@@ -390,10 +418,12 @@ export class PlanController {
     @Body() body: Partial<CreateRoadmapPhaseRequest>,
   ) {
     await this.workspacesService.verifyMembership(workspaceId, req.user.id);
-    return this.planService.updatePhase(workspaceId, phaseId, body);
+    const validated = CreateRoadmapPhaseSchema.partial().parse(body);
+    return this.planService.updatePhase(workspaceId, phaseId, validated);
   }
 
   @Delete('phases/:phaseId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deletePhase(
     @Param('workspaceId') workspaceId: string,
     @Param('phaseId') phaseId: string,
@@ -415,6 +445,7 @@ export class PlanController {
   }
 
   @Post('milestones')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createMilestone(
     @Param('workspaceId') workspaceId: string,
     @Req() req: RequestWithUser,
@@ -426,6 +457,7 @@ export class PlanController {
   }
 
   @Patch('milestones/:milestoneId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateMilestone(
     @Param('workspaceId') workspaceId: string,
     @Param('milestoneId') milestoneId: string,
@@ -438,6 +470,7 @@ export class PlanController {
   }
 
   @Delete('milestones/:milestoneId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteMilestone(
     @Param('workspaceId') workspaceId: string,
     @Param('milestoneId') milestoneId: string,
@@ -462,6 +495,7 @@ export class PlanController {
   }
 
   @Post('reviews')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createReview(
     @Param('workspaceId') workspaceId: string,
     @Req() req: RequestWithUser,
@@ -483,6 +517,7 @@ export class PlanController {
   }
 
   @Patch('reviews/:reviewId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateReview(
     @Param('workspaceId') workspaceId: string,
     @Param('reviewId') reviewId: string,
@@ -490,10 +525,12 @@ export class PlanController {
     @Body() body: Partial<CreateStrategyReviewRequest>,
   ) {
     await this.workspacesService.verifyMembership(workspaceId, req.user.id);
-    return this.planService.updateReview(workspaceId, reviewId, body);
+    const validated = CreateStrategyReviewSchema.partial().parse(body);
+    return this.planService.updateReview(workspaceId, reviewId, validated);
   }
 
   @Delete('reviews/:reviewId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteReview(
     @Param('workspaceId') workspaceId: string,
     @Param('reviewId') reviewId: string,
@@ -518,6 +555,7 @@ export class PlanController {
   }
 
   @Post('recommendations/:recommendationId/action')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async actionRecommendation(
     @Param('workspaceId') workspaceId: string,
     @Param('recommendationId') recommendationId: string,

@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { Logger } from '@nestjs/common';
-import { AppModule } from './app.module';
-import { ApiConfigSchema, validateConfig } from '@aeo-nexus/config';
+import { ApiConfigSchema, validateConfig, parseTrustProxySetting } from '@aeo-nexus/config';
+import { ApiExceptionFilter } from './common/filters/api-exception.filter';
 import * as express from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -52,7 +52,17 @@ async function bootstrap() {
     process.exit(1);
   }
 
+  const { AppModule } = await import('./app.module');
   const app = await NestFactory.create(AppModule);
+
+  // Deliberate Express proxy trust configuration: do not blindly trust X-Forwarded-For
+  const expressInstance = app.getHttpAdapter().getInstance();
+  if (expressInstance && typeof expressInstance.set === 'function') {
+    expressInstance.set('trust proxy', parseTrustProxySetting(config.TRUST_PROXY));
+  }
+
+  // Global sanitized exception filter (converts ZodError -> structured HTTP 400; hides stack traces)
+  app.useGlobalFilters(new ApiExceptionFilter());
 
   // Platform Hardening: Strict OWASP Security Headers Middleware
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {

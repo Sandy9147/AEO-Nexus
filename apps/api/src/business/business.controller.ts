@@ -10,15 +10,27 @@ import {
 } from '@nestjs/common';
 import { BusinessService } from './business.service';
 import { JwtAuthGuard, RequestWithUser } from '../auth/guards/jwt-auth.guard';
+import { WorkspaceMembershipGuard } from '../auth/guards/workspace.guard';
+import {
+  WorkspaceRoleGuard,
+  RequireWorkspaceRoles,
+  WORKSPACE_ADMIN_ROLES,
+  WORKSPACE_WRITE_ROLES,
+} from '../auth/guards/workspace-role.guard';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import {
   SaveBusinessProfileRequest,
+  SaveBusinessProfileSchema,
   SaveBrandProfileRequest,
+  SaveBrandProfileSchema,
   SaveOnboardingStepRequest,
+  SaveOnboardingStepSchema,
   UpdateWorkspacePreferenceRequest,
+  UpdateWorkspacePreferenceSchema,
 } from '@aeo-nexus/contracts';
 
 @Controller('workspaces/:workspaceId')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, WorkspaceMembershipGuard, WorkspaceRoleGuard)
 export class BusinessController {
   constructor(private readonly businessService: BusinessService) {}
 
@@ -40,10 +52,11 @@ export class BusinessController {
   }
 
   @Put('business-profile')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async saveBusinessProfile(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() body: SaveBusinessProfileRequest,
+    @Body(new ZodValidationPipe(SaveBusinessProfileSchema)) body: SaveBusinessProfileRequest,
   ) {
     const data = await this.businessService.saveBusinessProfile(workspaceId, req.user.id, body);
     return {
@@ -71,10 +84,11 @@ export class BusinessController {
   }
 
   @Put('brand-profile')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async saveBrandProfile(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() body: SaveBrandProfileRequest,
+    @Body(new ZodValidationPipe(SaveBrandProfileSchema)) body: SaveBrandProfileRequest,
   ) {
     const data = await this.businessService.saveBrandProfile(workspaceId, req.user.id, body);
     return {
@@ -102,10 +116,11 @@ export class BusinessController {
   }
 
   @Put('onboarding/step')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async saveOnboardingStep(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() body: SaveOnboardingStepRequest,
+    @Body(new ZodValidationPipe(SaveOnboardingStepSchema)) body: SaveOnboardingStepRequest,
   ) {
     const data = await this.businessService.saveOnboardingStep(workspaceId, req.user.id, body);
     return {
@@ -116,6 +131,7 @@ export class BusinessController {
   }
 
   @Post('onboarding/complete')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async completeOnboarding(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
@@ -146,10 +162,11 @@ export class BusinessController {
   }
 
   @Put('preferences')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async updatePreferences(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() body: UpdateWorkspacePreferenceRequest,
+    @Body(new ZodValidationPipe(UpdateWorkspacePreferenceSchema)) body: UpdateWorkspacePreferenceRequest,
   ) {
     const data = await this.businessService.updatePreferences(workspaceId, req.user.id, body);
     return {

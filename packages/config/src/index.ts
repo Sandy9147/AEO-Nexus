@@ -328,6 +328,28 @@ export const ApiConfigSchema = z
         'http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003,http://localhost:3004',
       ),
 
+    // Express Reverse Proxy Trust Configuration ("false", "true", hop count e.g. "1", or "loopback")
+    TRUST_PROXY: z
+      .string()
+      .default('false')
+      .refine(
+        (val) => {
+          const trimmed = val.trim().toLowerCase();
+          if (trimmed === 'false' || trimmed === 'true' || trimmed === 'loopback' || trimmed === 'linklocal' || trimmed === 'uniquelocal') {
+            return true;
+          }
+          if (/^\d+$/.test(trimmed)) {
+            const hops = Number(trimmed);
+            return Number.isInteger(hops) && hops >= 0 && hops <= 10;
+          }
+          return false;
+        },
+        {
+          message:
+            'TRUST_PROXY must be "false", "true", "loopback", "linklocal", "uniquelocal", or an integer hop count between 0 and 10.',
+        },
+      ),
+
     // Multi-Factor Authentication (MFA) & Encryption Configuration
     MFA_ENCRYPTION_KEY: z.string().optional(),
     MFA_KEY_VERSION: z
@@ -721,6 +743,18 @@ export function validateConfig<TOut, TDef extends z.ZodTypeDef = z.ZodTypeDef, T
     );
   }
   return result.data;
+}
+
+/**
+ * Converts a validated TRUST_PROXY string into an Express-compatible `trust proxy` setting.
+ */
+export function parseTrustProxySetting(val?: string | null): boolean | number | string {
+  if (!val) return false;
+  const trimmed = val.trim().toLowerCase();
+  if (trimmed === 'false' || trimmed === '0') return false;
+  if (trimmed === 'true') return true;
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  return trimmed;
 }
 
 export const APP_PORTS = {

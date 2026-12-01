@@ -11,18 +11,30 @@ import {
 } from '@nestjs/common';
 import { AssetsService } from './assets.service';
 import { JwtAuthGuard, RequestWithUser } from '../auth/guards/jwt-auth.guard';
+import { WorkspaceMembershipGuard } from '../auth/guards/workspace.guard';
+import {
+  WorkspaceRoleGuard,
+  RequireWorkspaceRoles,
+  WORKSPACE_ADMIN_ROLES,
+  WORKSPACE_WRITE_ROLES,
+} from '../auth/guards/workspace-role.guard';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import {
   CreateAssetFolderRequest,
+  CreateAssetFolderSchema,
   CreateAssetMetadataRequest,
+  CreateAssetMetadataSchema,
   PresignedUploadRequest,
+  PresignedUploadRequestSchema,
 } from '@aeo-nexus/contracts';
 
 @Controller('workspaces/:workspaceId/assets')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, WorkspaceMembershipGuard, WorkspaceRoleGuard)
 export class AssetsController {
   constructor(private readonly assetsService: AssetsService) {}
 
   @Get('storage-status')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async getStorageStatus() {
     return {
       success: true,
@@ -45,10 +57,11 @@ export class AssetsController {
   }
 
   @Post('folders')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createFolder(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() body: CreateAssetFolderRequest,
+    @Body(new ZodValidationPipe(CreateAssetFolderSchema)) body: CreateAssetFolderRequest,
   ) {
     const folder = await this.assetsService.createFolder(workspaceId, req.user.id, body);
     return {
@@ -59,6 +72,7 @@ export class AssetsController {
   }
 
   @Delete('folders/:folderId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteFolder(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
@@ -73,10 +87,11 @@ export class AssetsController {
   }
 
   @Post('upload-url')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async requestUploadUrl(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() body: PresignedUploadRequest,
+    @Body(new ZodValidationPipe(PresignedUploadRequestSchema)) body: PresignedUploadRequest,
   ) {
     const result = await this.assetsService.requestPresignedUpload(workspaceId, req.user.id, body);
     return {
@@ -105,10 +120,11 @@ export class AssetsController {
   }
 
   @Post()
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createAsset(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() body: CreateAssetMetadataRequest,
+    @Body(new ZodValidationPipe(CreateAssetMetadataSchema)) body: CreateAssetMetadataRequest,
   ) {
     const asset = await this.assetsService.createAsset(workspaceId, req.user.id, body);
     return {
@@ -133,6 +149,7 @@ export class AssetsController {
   }
 
   @Delete(':assetId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteAsset(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,

@@ -17,27 +17,45 @@ import { JwtAuthGuard, RequestWithUser } from './guards/jwt-auth.guard';
 import { RateLimiterGuard, RateLimit } from './guards/rate-limiter.guard';
 import {
   LoginRequest,
+  LoginRequestSchema,
   RegisterRequest,
+  RegisterRequestSchema,
   VerifyEmailRequest,
+  VerifyEmailRequestSchema,
   ResendVerificationRequest,
+  ResendVerificationRequestSchema,
   ForgotPasswordRequest,
+  ForgotPasswordRequestSchema,
   ResetPasswordRequest,
+  ResetPasswordRequestSchema,
   RefreshTokenRequest,
   MfaLoginRequest,
+  MfaLoginRequestSchema,
   MfaVerifyRequest,
+  MfaVerifyRequestSchema,
   MfaDisableRequest,
+  MfaDisableRequestSchema,
   RegenerateRecoveryCodesRequest,
+  RegenerateRecoveryCodesRequestSchema,
   AdminSetupInitiateRequest,
+  AdminSetupInitiateRequestSchema,
 } from '@aeo-nexus/contracts';
+import { z } from 'zod';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { REFRESH_COOKIE_NAME, REFRESH_TOKEN_TTL_SECONDS } from '@aeo-nexus/auth';
+
+const AdminSetupCompleteSchema = z.object({
+  ticket: z.string().min(10, 'MFA setup ticket is required'),
+  code: z.string().min(6, 'Verification code is required').max(32),
+});
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   private extractClientInfo(req: Request) {
-    const ipAddress =
-      (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
+    // Rely on Express-resolved req.ip (governed by deliberate `trust proxy`), never raw spoofable x-forwarded-for
+    const ipAddress = req.ip || req.socket.remoteAddress || '127.0.0.1';
     const userAgent = (req.headers['user-agent'] as string) || 'unknown';
     return { ipAddress, userAgent };
   }
@@ -78,7 +96,10 @@ export class AuthController {
   @Post('register')
   @UseGuards(RateLimiterGuard)
   @RateLimit(5, 60)
-  async register(@Req() req: Request, @Body() body: RegisterRequest) {
+  async register(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(RegisterRequestSchema)) body: RegisterRequest,
+  ) {
     const clientInfo = this.extractClientInfo(req);
     const result = await this.authService.register(body, clientInfo);
     return {
@@ -95,7 +116,7 @@ export class AuthController {
   async login(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-    @Body() body: LoginRequest,
+    @Body(new ZodValidationPipe(LoginRequestSchema)) body: LoginRequest,
   ) {
     const clientInfo = this.extractClientInfo(req);
     const result = await this.authService.login(body, clientInfo);
@@ -118,7 +139,7 @@ export class AuthController {
   async mfaLogin(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-    @Body() body: MfaLoginRequest,
+    @Body(new ZodValidationPipe(MfaLoginRequestSchema)) body: MfaLoginRequest,
   ) {
     const clientInfo = this.extractClientInfo(req);
     const result = await this.authService.mfaLogin(body, clientInfo);
@@ -138,7 +159,9 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(RateLimiterGuard)
   @RateLimit(10, 60)
-  async adminMfaSetupInitiate(@Body() body: AdminSetupInitiateRequest) {
+  async adminMfaSetupInitiate(
+    @Body(new ZodValidationPipe(AdminSetupInitiateRequestSchema)) body: AdminSetupInitiateRequest,
+  ) {
     const result = await this.authService.initiateAdminMfaSetup(body.ticket);
     return {
       success: true,
@@ -154,7 +177,7 @@ export class AuthController {
   async adminMfaSetup(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-    @Body() body: { ticket: string; code: string },
+    @Body(new ZodValidationPipe(AdminSetupCompleteSchema)) body: { ticket: string; code: string },
   ) {
     const clientInfo = this.extractClientInfo(req);
     const result = await this.authService.completeAdminMfaSetup(body.ticket, body.code, clientInfo);
@@ -209,7 +232,10 @@ export class AuthController {
   @Post('mfa/enable')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
-  async enableMfa(@Req() req: RequestWithUser, @Body() body: MfaVerifyRequest) {
+  async enableMfa(
+    @Req() req: RequestWithUser,
+    @Body(new ZodValidationPipe(MfaVerifyRequestSchema)) body: MfaVerifyRequest,
+  ) {
     const result = await this.authService.verifyAndEnableMfa(req.user.id, body.code);
     return {
       success: true,
@@ -221,7 +247,10 @@ export class AuthController {
   @Post('mfa/disable')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
-  async disableMfa(@Req() req: RequestWithUser, @Body() body: MfaDisableRequest) {
+  async disableMfa(
+    @Req() req: RequestWithUser,
+    @Body(new ZodValidationPipe(MfaDisableRequestSchema)) body: MfaDisableRequest,
+  ) {
     const result = await this.authService.disableMfa(req.user.id, body);
     return {
       success: true,
@@ -236,7 +265,7 @@ export class AuthController {
   @RateLimit(5, 60)
   async regenerateRecoveryCodes(
     @Req() req: RequestWithUser,
-    @Body() body: RegenerateRecoveryCodesRequest,
+    @Body(new ZodValidationPipe(RegenerateRecoveryCodesRequestSchema)) body: RegenerateRecoveryCodesRequest,
   ) {
     const result = await this.authService.regenerateRecoveryCodes(req.user.id, body);
     return {
@@ -266,7 +295,9 @@ export class AuthController {
 
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
-  async verifyEmail(@Body() body: VerifyEmailRequest) {
+  @UseGuards(RateLimiterGuard)
+  @RateLimit(10, 60)
+  async verifyEmail(@Body(new ZodValidationPipe(VerifyEmailRequestSchema)) body: VerifyEmailRequest) {
     const result = await this.authService.verifyEmail(body.token);
     return {
       success: true,
@@ -279,7 +310,9 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(RateLimiterGuard)
   @RateLimit(3, 60)
-  async resendVerification(@Body() body: ResendVerificationRequest) {
+  async resendVerification(
+    @Body(new ZodValidationPipe(ResendVerificationRequestSchema)) body: ResendVerificationRequest,
+  ) {
     const result = await this.authService.resendVerification(body.email);
     return {
       success: true,
@@ -292,7 +325,9 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(RateLimiterGuard)
   @RateLimit(5, 60)
-  async forgotPassword(@Body() body: ForgotPasswordRequest) {
+  async forgotPassword(
+    @Body(new ZodValidationPipe(ForgotPasswordRequestSchema)) body: ForgotPasswordRequest,
+  ) {
     const result = await this.authService.forgotPassword(body.email);
     return {
       success: true,
@@ -305,7 +340,9 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(RateLimiterGuard)
   @RateLimit(5, 60)
-  async resetPassword(@Body() body: ResetPasswordRequest) {
+  async resetPassword(
+    @Body(new ZodValidationPipe(ResetPasswordRequestSchema)) body: ResetPasswordRequest,
+  ) {
     const result = await this.authService.resetPassword(body.token, body.newPassword);
     return {
       success: true,

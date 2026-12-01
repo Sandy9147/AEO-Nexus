@@ -12,6 +12,15 @@ import {
   Req,
 } from '@nestjs/common';
 import { JwtAuthGuard, RequestWithUser } from '../auth/guards/jwt-auth.guard';
+import { WorkspaceMembershipGuard } from '../auth/guards/workspace.guard';
+import {
+  WorkspaceRoleGuard,
+  RequireWorkspaceRoles,
+  WORKSPACE_ADMIN_ROLES,
+  WORKSPACE_MANAGER_ROLES,
+  WORKSPACE_WRITE_ROLES,
+} from '../auth/guards/workspace-role.guard';
+import { z } from 'zod';
 import { WebsiteService } from './website.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import {
@@ -35,8 +44,13 @@ import {
   PublishWebsiteSchema,
 } from '@aeo-nexus/contracts';
 
+const CreateWebsiteVersionSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  changeSummary: z.string().max(1000).optional(),
+});
+
 @Controller('workspaces/:workspaceId/build')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, WorkspaceMembershipGuard, WorkspaceRoleGuard)
 export class WebsiteController {
   constructor(
     private readonly websiteService: WebsiteService,
@@ -71,6 +85,7 @@ export class WebsiteController {
   // ---------------------------------------------------------------------------
 
   @Post('websites')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createWebsite(
     @Param('workspaceId') workspaceId: string,
     @Req() req: RequestWithUser,
@@ -82,6 +97,7 @@ export class WebsiteController {
   }
 
   @Post('websites/generate')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async generateWebsite(
     @Param('workspaceId') workspaceId: string,
     @Req() req: RequestWithUser,
@@ -103,6 +119,7 @@ export class WebsiteController {
   }
 
   @Patch('websites/:websiteId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateWebsite(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -115,6 +132,7 @@ export class WebsiteController {
   }
 
   @Delete('websites/:websiteId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteWebsite(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -129,6 +147,7 @@ export class WebsiteController {
   // ---------------------------------------------------------------------------
 
   @Patch('websites/:websiteId/theme')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateTheme(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -145,6 +164,7 @@ export class WebsiteController {
   // ---------------------------------------------------------------------------
 
   @Post('websites/:websiteId/pages')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createPage(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -157,6 +177,7 @@ export class WebsiteController {
   }
 
   @Patch('websites/:websiteId/pages/:pageId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updatePage(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -170,6 +191,7 @@ export class WebsiteController {
   }
 
   @Delete('websites/:websiteId/pages/:pageId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async deletePage(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -181,6 +203,7 @@ export class WebsiteController {
   }
 
   @Put('websites/:websiteId/pages/:pageId/sections')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async savePageSections(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -194,6 +217,7 @@ export class WebsiteController {
   }
 
   @Post('websites/:websiteId/pages/:pageId/sections/:sectionId/regenerate')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async regenerateSection(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -222,6 +246,7 @@ export class WebsiteController {
   }
 
   @Post('websites/:websiteId/versions')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createVersion(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -229,16 +254,18 @@ export class WebsiteController {
     @Body() body: { title?: string; changeSummary?: string },
   ) {
     await this.workspacesService.verifyMembership(workspaceId, req.user.id);
+    const validated = CreateWebsiteVersionSchema.parse(body ?? {});
     return this.websiteService.createVersion(
       workspaceId,
       websiteId,
       req.user.id,
-      body.title,
-      body.changeSummary,
+      validated.title,
+      validated.changeSummary,
     );
   }
 
   @Post('websites/:websiteId/versions/:versionId/restore')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async restoreVersion(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -254,6 +281,7 @@ export class WebsiteController {
   // ---------------------------------------------------------------------------
 
   @Post('websites/:websiteId/publish')
+  @RequireWorkspaceRoles(...WORKSPACE_MANAGER_ROLES)
   async publishWebsite(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,
@@ -266,6 +294,7 @@ export class WebsiteController {
   }
 
   @Post('websites/:websiteId/unpublish')
+  @RequireWorkspaceRoles(...WORKSPACE_MANAGER_ROLES)
   async unpublishWebsite(
     @Param('workspaceId') workspaceId: string,
     @Param('websiteId') websiteId: string,

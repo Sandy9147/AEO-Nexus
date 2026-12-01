@@ -6,12 +6,33 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { RequestWithWorkspace } from './workspace.guard';
+import { RequestWithWorkspace, normalizeWorkspaceRole } from './workspace.guard';
 import { WorkspaceRole } from '@aeo-nexus/permissions';
 
 export const REQUIRED_WORKSPACE_ROLES_KEY = 'required_workspace_roles';
 export const RequireWorkspaceRoles = (...roles: WorkspaceRole[]) =>
   SetMetadata(REQUIRED_WORKSPACE_ROLES_KEY, roles);
+
+/**
+ * Canonical workspace role groupings using only existing WorkspaceRole values.
+ */
+export const WORKSPACE_ADMIN_ROLES: WorkspaceRole[] = [
+  WorkspaceRole.WORKSPACE_OWNER,
+  WorkspaceRole.WORKSPACE_ADMIN,
+];
+
+export const WORKSPACE_MANAGER_ROLES: WorkspaceRole[] = [
+  WorkspaceRole.WORKSPACE_OWNER,
+  WorkspaceRole.WORKSPACE_ADMIN,
+  WorkspaceRole.WORKSPACE_MANAGER,
+];
+
+export const WORKSPACE_WRITE_ROLES: WorkspaceRole[] = [
+  WorkspaceRole.WORKSPACE_OWNER,
+  WorkspaceRole.WORKSPACE_ADMIN,
+  WorkspaceRole.WORKSPACE_MANAGER,
+  WorkspaceRole.EDITOR,
+];
 
 @Injectable()
 export class WorkspaceRoleGuard implements CanActivate {
@@ -36,13 +57,14 @@ export class WorkspaceRoleGuard implements CanActivate {
       );
     }
 
-    if (!requiredRoles.includes(workspaceContext.role)) {
+    const effectiveRole = normalizeWorkspaceRole(workspaceContext.role);
+
+    if (!requiredRoles.includes(effectiveRole)) {
       throw new ForbiddenException(
-        `Access denied: Workspace role '${workspaceContext.role}' is not authorized for this operation. Required: [${requiredRoles.join(', ')}]`,
+        'Access denied: Your workspace role is not authorized for this operation.',
       );
     }
 
     return true;
   }
 }
-

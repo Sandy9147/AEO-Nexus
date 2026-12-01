@@ -26,6 +26,11 @@ export class GeminiAiProvider implements IAiProviderAdapter {
     return MODEL_CATALOG.filter((m) => m.provider === 'gemini');
   }
 
+  private sanitizeText(text: string, apiKey: string): string {
+    if (!text) return '';
+    return apiKey ? text.split(apiKey).join('[REDACTED]') : text;
+  }
+
   async generateCompletion(request: AiCompletionRequest): Promise<AiCompletionResponse> {
     const apiKey = this.getApiKey();
     if (!apiKey) {
@@ -33,7 +38,7 @@ export class GeminiAiProvider implements IAiProviderAdapter {
     }
 
     const model = request.model.startsWith('gemini-') ? request.model : 'gemini-1.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
     // Format contents according to Google Gemini v1beta API
     const contents = request.messages.map((m) => ({
@@ -63,15 +68,24 @@ export class GeminiAiProvider implements IAiProviderAdapter {
     try {
       const response = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
         body: JSON.stringify(body),
         signal: controller.signal,
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        this.logger.error(`Gemini API error [${response.status}]: ${errorText.substring(0, 300)}`);
-        throw new Error(`Gemini API call failed with status ${response.status}: ${response.statusText}`);
+        const rawErrorText = await response.text();
+        const safeErrorText = this.sanitizeText(rawErrorText, apiKey).substring(0, 300);
+        this.logger.error(`Gemini API error [${response.status}]: ${safeErrorText}`);
+        throw new Error(
+          this.sanitizeText(
+            `Gemini API call failed with status ${response.status}: ${response.statusText}`,
+            apiKey,
+          ),
+        );
       }
 
       const data = (await response.json()) as {
@@ -109,7 +123,10 @@ export class GeminiAiProvider implements IAiProviderAdapter {
       if (err instanceof Error && err.name === 'AbortError') {
         throw new Error('Gemini API request timed out after 30 seconds');
       }
-      throw err;
+      if (err instanceof Error) {
+        throw new Error(this.sanitizeText(err.message, apiKey));
+      }
+      throw new Error(this.sanitizeText(String(err), apiKey));
     } finally {
       clearTimeout(timeout);
     }

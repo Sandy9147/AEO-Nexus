@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { MfaService } from './mfa.service';
@@ -9,6 +9,7 @@ import { WorkspaceRoleGuard } from './guards/workspace-role.guard';
 import { RateLimiterGuard } from './guards/rate-limiter.guard';
 import { EmailModule } from '../email/email.module';
 
+@Global()
 @Module({
   imports: [EmailModule],
   controllers: [AuthController],

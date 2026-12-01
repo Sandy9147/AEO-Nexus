@@ -11,6 +11,13 @@ import {
   Req,
 } from '@nestjs/common';
 import { JwtAuthGuard, RequestWithUser } from '../auth/guards/jwt-auth.guard';
+import { WorkspaceMembershipGuard } from '../auth/guards/workspace.guard';
+import {
+  WorkspaceRoleGuard,
+  RequireWorkspaceRoles,
+  WORKSPACE_ADMIN_ROLES,
+  WORKSPACE_WRITE_ROLES,
+} from '../auth/guards/workspace-role.guard';
 import { DiscoverService } from './discover.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import {
@@ -33,7 +40,7 @@ import {
 } from '@aeo-nexus/contracts';
 
 @Controller('workspaces/:workspaceId/discover')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, WorkspaceMembershipGuard, WorkspaceRoleGuard)
 export class DiscoverController {
   constructor(
     private readonly discoverService: DiscoverService,
@@ -61,6 +68,7 @@ export class DiscoverController {
   }
 
   @Post('research')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createResearch(
     @Param('workspaceId') workspaceId: string,
     @Body() body: CreateResearchProjectRequest,
@@ -82,6 +90,7 @@ export class DiscoverController {
   }
 
   @Post('research/:researchId/cancel')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async cancelResearch(
     @Param('workspaceId') workspaceId: string,
     @Param('researchId') researchId: string,
@@ -92,6 +101,7 @@ export class DiscoverController {
   }
 
   @Post('research/:researchId/rerun')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async rerunResearch(
     @Param('workspaceId') workspaceId: string,
     @Param('researchId') researchId: string,
@@ -102,6 +112,7 @@ export class DiscoverController {
   }
 
   @Delete('research/:researchId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteResearch(
     @Param('workspaceId') workspaceId: string,
     @Param('researchId') researchId: string,
@@ -123,6 +134,7 @@ export class DiscoverController {
   }
 
   @Post('opportunities')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createOpportunity(
     @Param('workspaceId') workspaceId: string,
     @Body() body: CreateMarketOpportunityRequest,
@@ -134,6 +146,7 @@ export class DiscoverController {
   }
 
   @Patch('opportunities/:opportunityId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateOpportunity(
     @Param('workspaceId') workspaceId: string,
     @Param('opportunityId') opportunityId: string,
@@ -146,6 +159,7 @@ export class DiscoverController {
   }
 
   @Delete('opportunities/:opportunityId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteOpportunity(
     @Param('workspaceId') workspaceId: string,
     @Param('opportunityId') opportunityId: string,
@@ -167,6 +181,7 @@ export class DiscoverController {
   }
 
   @Post('competitors')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createCompetitor(
     @Param('workspaceId') workspaceId: string,
     @Body() body: CreateCompetitorRequest,
@@ -178,6 +193,7 @@ export class DiscoverController {
   }
 
   @Patch('competitors/:competitorId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateCompetitor(
     @Param('workspaceId') workspaceId: string,
     @Param('competitorId') competitorId: string,
@@ -190,6 +206,7 @@ export class DiscoverController {
   }
 
   @Delete('competitors/:competitorId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteCompetitor(
     @Param('workspaceId') workspaceId: string,
     @Param('competitorId') competitorId: string,
@@ -211,6 +228,7 @@ export class DiscoverController {
   }
 
   @Post('audience')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createAudienceProfile(
     @Param('workspaceId') workspaceId: string,
     @Body() body: CreateAudienceProfileRequest,
@@ -222,6 +240,7 @@ export class DiscoverController {
   }
 
   @Patch('audience/:profileId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateAudienceProfile(
     @Param('workspaceId') workspaceId: string,
     @Param('profileId') profileId: string,
@@ -234,6 +253,7 @@ export class DiscoverController {
   }
 
   @Delete('audience/:profileId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteAudienceProfile(
     @Param('workspaceId') workspaceId: string,
     @Param('profileId') profileId: string,
@@ -264,6 +284,7 @@ export class DiscoverController {
   }
 
   @Post('aeo-research')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createAEOResearchQuestion(
     @Param('workspaceId') workspaceId: string,
     @Body() body: CreateAEOResearchQuestionRequest,

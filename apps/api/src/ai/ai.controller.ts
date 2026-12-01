@@ -11,6 +11,17 @@ import {
   Req,
 } from '@nestjs/common';
 import { JwtAuthGuard, RequestWithUser } from '../auth/guards/jwt-auth.guard';
+import { WorkspaceMembershipGuard } from '../auth/guards/workspace.guard';
+import {
+  WorkspaceRoleGuard,
+  RequireWorkspaceRoles,
+  WORKSPACE_ADMIN_ROLES,
+  WORKSPACE_MANAGER_ROLES,
+  WORKSPACE_WRITE_ROLES,
+} from '../auth/guards/workspace-role.guard';
+import { RateLimiterGuard, RateLimit } from '../auth/guards/rate-limiter.guard';
+import { ZodValidationPipe, parseWithZod } from '../common/pipes/zod-validation.pipe';
+import { z } from 'zod';
 import { AiProviderRegistry } from './providers/provider.registry';
 import { AiUsageService } from './usage/usage.service';
 import { AiTemplatesService } from './prompts/templates.service';
@@ -22,15 +33,23 @@ import { PrismaService } from '../prisma/prisma.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import {
   CreateAiConversationRequest,
+  CreateAiConversationSchema,
   UpdateAiConversationRequest,
+  UpdateAiConversationSchema,
   SendAiMessageRequest,
+  SendAiMessageSchema,
   ReviewAiApprovalRequest,
+  ReviewAiApprovalSchema,
   UpdateAiWorkspaceConfigRequest,
+  UpdateAiWorkspaceConfigSchema,
 } from '@aeo-nexus/contracts';
 import { Decimal } from '@prisma/client/runtime/library';
 
+const ApprovalStatusQuerySchema = z.enum(['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED']).optional();
+
 @Controller('workspaces/:workspaceId/ai')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, WorkspaceMembershipGuard, WorkspaceRoleGuard, RateLimiterGuard)
+@RateLimit(120, 60, 'workspace_user')
 export class AiController {
   constructor(
     private readonly providerRegistry: AiProviderRegistry,
@@ -119,10 +138,12 @@ export class AiController {
   }
 
   @Patch('config')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
+  @RateLimit(20, 60, 'workspace_user')
   async updateConfig(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() dto: UpdateAiWorkspaceConfigRequest,
+    @Body(new ZodValidationPipe(UpdateAiWorkspaceConfigSchema)) dto: UpdateAiWorkspaceConfigRequest,
   ) {
     await this.workspacesService.verifyMembership(workspaceId, req.user.id);
 
@@ -178,10 +199,12 @@ export class AiController {
   }
 
   @Post('conversations')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
+  @RateLimit(60, 60, 'workspace_user')
   async createConversation(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() dto: CreateAiConversationRequest,
+    @Body(new ZodValidationPipe(CreateAiConversationSchema)) dto: CreateAiConversationRequest,
   ) {
     const data = await this.conversationsService.createConversation(workspaceId, req.user.id, dto);
     return { success: true, data, timestamp: new Date().toISOString() };
@@ -198,17 +221,19 @@ export class AiController {
   }
 
   @Patch('conversations/:conversationId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateConversation(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
     @Param('conversationId') conversationId: string,
-    @Body() dto: UpdateAiConversationRequest,
+    @Body(new ZodValidationPipe(UpdateAiConversationSchema)) dto: UpdateAiConversationRequest,
   ) {
     const data = await this.conversationsService.updateConversation(workspaceId, conversationId, req.user.id, dto);
     return { success: true, data, timestamp: new Date().toISOString() };
   }
 
   @Delete('conversations/:conversationId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async deleteConversation(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
@@ -223,11 +248,13 @@ export class AiController {
   // ---------------------------------------------------------------------------
 
   @Post('conversations/:conversationId/messages')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
+  @RateLimit(30, 60, 'workspace_user')
   async sendMessage(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
     @Param('conversationId') conversationId: string,
-    @Body() dto: SendAiMessageRequest,
+    @Body(new ZodValidationPipe(SendAiMessageSchema)) dto: SendAiMessageRequest,
   ) {
     const data = await this.orchestratorService.sendMessage(workspaceId, conversationId, req.user.id, dto);
     return { success: true, data, timestamp: new Date().toISOString() };
@@ -267,16 +294,19 @@ export class AiController {
     @Param('workspaceId') workspaceId: string,
     @Query('status') status?: string,
   ) {
-    const data = await this.approvalsService.listApprovals(workspaceId, req.user.id, status);
+    const validatedStatus = status !== undefined ? parseWithZod(ApprovalStatusQuerySchema, status) : undefined;
+    const data = await this.approvalsService.listApprovals(workspaceId, req.user.id, validatedStatus);
     return { success: true, data, timestamp: new Date().toISOString() };
   }
 
   @Post('approvals/:approvalId/review')
+  @RequireWorkspaceRoles(...WORKSPACE_MANAGER_ROLES)
+  @RateLimit(30, 60, 'workspace_user')
   async reviewApproval(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
     @Param('approvalId') approvalId: string,
-    @Body() dto: ReviewAiApprovalRequest,
+    @Body(new ZodValidationPipe(ReviewAiApprovalSchema)) dto: ReviewAiApprovalRequest,
   ) {
     const data = await this.approvalsService.reviewApproval(workspaceId, approvalId, req.user.id, dto);
     return { success: true, data, timestamp: new Date().toISOString() };

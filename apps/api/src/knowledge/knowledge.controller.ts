@@ -12,13 +12,23 @@ import {
 } from '@nestjs/common';
 import { KnowledgeService } from './knowledge.service';
 import { JwtAuthGuard, RequestWithUser } from '../auth/guards/jwt-auth.guard';
+import { WorkspaceMembershipGuard } from '../auth/guards/workspace.guard';
+import {
+  WorkspaceRoleGuard,
+  RequireWorkspaceRoles,
+  WORKSPACE_ADMIN_ROLES,
+  WORKSPACE_WRITE_ROLES,
+} from '../auth/guards/workspace-role.guard';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import {
   CreateKnowledgeDocumentRequest,
+  CreateKnowledgeDocumentSchema,
   UpdateKnowledgeDocumentRequest,
+  UpdateKnowledgeDocumentSchema,
 } from '@aeo-nexus/contracts';
 
 @Controller('workspaces/:workspaceId/knowledge')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, WorkspaceMembershipGuard, WorkspaceRoleGuard)
 export class KnowledgeController {
   constructor(private readonly knowledgeService: KnowledgeService) {}
 
@@ -43,10 +53,11 @@ export class KnowledgeController {
   }
 
   @Post()
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async createDocument(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
-    @Body() body: CreateKnowledgeDocumentRequest,
+    @Body(new ZodValidationPipe(CreateKnowledgeDocumentSchema)) body: CreateKnowledgeDocumentRequest,
   ) {
     const doc = await this.knowledgeService.createDocument(workspaceId, req.user.id, body);
     return {
@@ -71,11 +82,12 @@ export class KnowledgeController {
   }
 
   @Patch(':documentId')
+  @RequireWorkspaceRoles(...WORKSPACE_WRITE_ROLES)
   async updateDocument(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,
     @Param('documentId') documentId: string,
-    @Body() body: UpdateKnowledgeDocumentRequest,
+    @Body(new ZodValidationPipe(UpdateKnowledgeDocumentSchema)) body: UpdateKnowledgeDocumentRequest,
   ) {
     const updated = await this.knowledgeService.updateDocument(
       workspaceId,
@@ -91,6 +103,7 @@ export class KnowledgeController {
   }
 
   @Delete(':documentId')
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async deleteDocument(
     @Req() req: RequestWithUser,
     @Param('workspaceId') workspaceId: string,

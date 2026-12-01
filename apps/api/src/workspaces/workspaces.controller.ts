@@ -11,11 +11,23 @@ import {
 } from '@nestjs/common';
 import { WorkspacesService } from './workspaces.service';
 import { JwtAuthGuard, RequestWithUser } from '../auth/guards/jwt-auth.guard';
+import { WorkspaceMembershipGuard } from '../auth/guards/workspace.guard';
+import {
+  WorkspaceRoleGuard,
+  RequireWorkspaceRoles,
+  WORKSPACE_ADMIN_ROLES,
+  WORKSPACE_MANAGER_ROLES,
+} from '../auth/guards/workspace-role.guard';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import {
   CreateWorkspaceRequest,
+  CreateWorkspaceSchema,
   UpdateWorkspaceRequest,
+  UpdateWorkspaceSchema,
   InviteWorkspaceMemberRequest,
+  InviteWorkspaceMemberSchema,
   UpdateMemberRoleRequest,
+  UpdateMemberRoleSchema,
 } from '@aeo-nexus/contracts';
 import { WorkspaceRole } from '@aeo-nexus/permissions';
 
@@ -35,7 +47,10 @@ export class WorkspacesController {
   }
 
   @Post()
-  async createWorkspace(@Req() req: RequestWithUser, @Body() body: CreateWorkspaceRequest) {
+  async createWorkspace(
+    @Req() req: RequestWithUser,
+    @Body(new ZodValidationPipe(CreateWorkspaceSchema)) body: CreateWorkspaceRequest,
+  ) {
     const created = await this.workspacesService.createWorkspace(req.user.id, body);
     return {
       success: true,
@@ -45,6 +60,7 @@ export class WorkspacesController {
   }
 
   @Get(':id')
+  @UseGuards(WorkspaceMembershipGuard)
   async getWorkspace(@Req() req: RequestWithUser, @Param('id') workspaceId: string) {
     const detail = await this.workspacesService.getWorkspaceDetails(workspaceId, req.user.id);
     return {
@@ -55,10 +71,12 @@ export class WorkspacesController {
   }
 
   @Patch(':id')
+  @UseGuards(WorkspaceMembershipGuard, WorkspaceRoleGuard)
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async updateWorkspace(
     @Req() req: RequestWithUser,
     @Param('id') workspaceId: string,
-    @Body() body: UpdateWorkspaceRequest,
+    @Body(new ZodValidationPipe(UpdateWorkspaceSchema)) body: UpdateWorkspaceRequest,
   ) {
     const updated = await this.workspacesService.updateWorkspace(workspaceId, req.user.id, body);
     return {
@@ -69,10 +87,12 @@ export class WorkspacesController {
   }
 
   @Post(':id/invitations')
+  @UseGuards(WorkspaceMembershipGuard, WorkspaceRoleGuard)
+  @RequireWorkspaceRoles(...WORKSPACE_MANAGER_ROLES)
   async inviteMember(
     @Req() req: RequestWithUser,
     @Param('id') workspaceId: string,
-    @Body() body: InviteWorkspaceMemberRequest,
+    @Body(new ZodValidationPipe(InviteWorkspaceMemberSchema)) body: InviteWorkspaceMemberRequest,
   ) {
     const invitation = await this.workspacesService.inviteMember(workspaceId, req.user.id, body);
     return {
@@ -83,6 +103,7 @@ export class WorkspacesController {
   }
 
   @Get(':id/invitations')
+  @UseGuards(WorkspaceMembershipGuard)
   async listInvitations(@Req() req: RequestWithUser, @Param('id') workspaceId: string) {
     const invitations = await this.workspacesService.listInvitations(workspaceId, req.user.id);
     return {
@@ -93,6 +114,8 @@ export class WorkspacesController {
   }
 
   @Delete(':id/invitations/:invitationId')
+  @UseGuards(WorkspaceMembershipGuard, WorkspaceRoleGuard)
+  @RequireWorkspaceRoles(...WORKSPACE_MANAGER_ROLES)
   async cancelInvitation(
     @Req() req: RequestWithUser,
     @Param('id') workspaceId: string,
@@ -131,6 +154,7 @@ export class WorkspacesController {
   }
 
   @Get(':id/members')
+  @UseGuards(WorkspaceMembershipGuard)
   async listMembers(@Req() req: RequestWithUser, @Param('id') workspaceId: string) {
     const members = await this.workspacesService.listMembers(workspaceId, req.user.id);
     return {
@@ -141,11 +165,13 @@ export class WorkspacesController {
   }
 
   @Patch(':id/members/:memberId')
+  @UseGuards(WorkspaceMembershipGuard, WorkspaceRoleGuard)
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async updateMemberRole(
     @Req() req: RequestWithUser,
     @Param('id') workspaceId: string,
     @Param('memberId') memberId: string,
-    @Body() body: UpdateMemberRoleRequest,
+    @Body(new ZodValidationPipe(UpdateMemberRoleSchema)) body: UpdateMemberRoleRequest,
   ) {
     const updated = await this.workspacesService.updateMemberRole(
       workspaceId,
@@ -161,6 +187,8 @@ export class WorkspacesController {
   }
 
   @Delete(':id/members/:memberId')
+  @UseGuards(WorkspaceMembershipGuard, WorkspaceRoleGuard)
+  @RequireWorkspaceRoles(...WORKSPACE_ADMIN_ROLES)
   async removeMember(
     @Req() req: RequestWithUser,
     @Param('id') workspaceId: string,
