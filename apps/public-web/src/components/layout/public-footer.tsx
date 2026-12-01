@@ -1,108 +1,117 @@
-import React from 'react';
+import * as React from 'react';
 import Link from 'next/link';
+import { BrandLogo } from '@aeo-nexus/ui';
+
+const FOOTER_COLUMNS = [
+  {
+    heading: 'Platform',
+    links: [
+      { label: 'Platform Overview', href: '/platform' },
+      { label: 'Core Features', href: '/features' },
+      { label: 'Why AEO Nexus', href: '/why-aeo-nexus' },
+      { label: '28 AI Studios', href: '/studios' },
+      { label: 'Pricing', href: '/pricing' },
+    ],
+  },
+  {
+    heading: 'Solutions',
+    links: [
+      { label: 'AI Agents', href: '/solutions/ai-agents' },
+      { label: 'AI Workflows', href: '/solutions/ai-workflows' },
+      { label: 'Business Automation', href: '/solutions/business-automation' },
+      { label: 'Content & Marketing', href: '/solutions/content-and-marketing' },
+      { label: 'Research & Productivity', href: '/solutions/research-and-productivity' },
+      { label: 'SEO & AEO Intelligence', href: '/solutions/seo-and-aeo' },
+      { label: 'Agency Partner OS', href: '/agency' },
+    ],
+  },
+  {
+    heading: 'Resources',
+    links: [
+      { label: 'Resources Hub', href: '/resources' },
+      { label: 'Documentation', href: '/docs' },
+      { label: 'Sample Insights', href: '/blog' },
+      { label: 'FAQ', href: '/faq' },
+      { label: 'Help & Support', href: '/support' },
+    ],
+  },
+  {
+    heading: 'Company & Trust',
+    links: [
+      { label: 'About AEO Nexus', href: '/about' },
+      { label: 'Contact Us', href: '/contact' },
+      { label: 'Security Overview', href: '/security' },
+      { label: 'Privacy Policy (Draft)', href: '/legal/privacy' },
+      { label: 'Terms of Service (Draft)', href: '/legal/terms' },
+      { label: 'Cookie Policy (Draft)', href: '/legal/cookies' },
+    ],
+  },
+] as const;
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-slate-200 bg-white text-slate-600 text-xs">
+    <footer className="border-t border-nexus-border bg-nexus-surface text-nexus-muted">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
-          {/* Brand Info */}
-          <div className="col-span-2 space-y-4">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-lg bg-gradient-to-tr from-[#3563F6] to-[#6554E8] flex items-center justify-center text-white font-bold text-xs">
-                N
-              </div>
-              <span className="font-bold text-slate-900 text-base">AEO Nexus</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-10">
+          {/* Brand Column */}
+          <div className="sm:col-span-2 space-y-4">
+            <Link
+              href="/"
+              className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+            >
+              <BrandLogo subtitle="AI Business OS" size="md" />
             </Link>
-            <p className="text-xs text-slate-500 leading-relaxed max-w-sm">
-              The global AI-powered business operating system. Unify business context, brand identity, Answer Engine Optimization (AEO), and autonomous operations into one high-performance platform.
+            <p className="text-xs sm:text-sm text-nexus-muted leading-relaxed max-w-sm">
+              A unified AI business operating system architecture connecting 28 purpose-built AI
+              studios, governed workflows, autonomous agents, knowledge bases, and Answer Engine
+              Optimization.
             </p>
-            <div className="flex items-center gap-2 text-[11px] text-slate-400">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span>Production Architecture • Neon Serverless PostgreSQL</span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-nexus-border bg-nexus-bg px-3 py-1 text-[11px] font-medium text-nexus-muted">
+              <span className="h-2 w-2 rounded-full bg-nexus-success" aria-hidden="true" />
+              <span>Unified Multi-Portal Architecture</span>
             </div>
           </div>
 
-          {/* Product Links */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-slate-900 uppercase text-[10px] tracking-wider">
-              Product Suite
-            </h4>
-            <ul className="space-y-2">
-              <li>
-                <Link href="/features" className="hover:text-slate-900">Core Features</Link>
-              </li>
-              <li>
-                <Link href="/apps" className="hover:text-slate-900">Apps & Tools Catalog</Link>
-              </li>
-              <li>
-                <Link href="/pricing" className="hover:text-slate-900">Pricing & Plans</Link>
-              </li>
-              <li>
-                <Link href="/apps/ai-business-agent" className="hover:text-slate-900">AI Business Agent</Link>
-              </li>
-              <li>
-                <Link href="/apps/business-profile" className="hover:text-slate-900">Business Profile Manager</Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Solutions */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-slate-900 uppercase text-[10px] tracking-wider">
-              Solutions
-            </h4>
-            <ul className="space-y-2">
-              <li>
-                <Link href="/solutions/saas" className="hover:text-slate-900">SaaS & Tech Companies</Link>
-              </li>
-              <li>
-                <Link href="/solutions/ecommerce" className="hover:text-slate-900">Commerce & Direct-to-Consumer</Link>
-              </li>
-              <li>
-                <Link href="/solutions/healthcare" className="hover:text-slate-900">Healthcare & Life Sciences</Link>
-              </li>
-              <li>
-                <Link href="/agency" className="hover:text-slate-900">Agency & Partner OS</Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Company & Legal */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-slate-900 uppercase text-[10px] tracking-wider">
-              Company & Legal
-            </h4>
-            <ul className="space-y-2">
-              <li>
-                <Link href="/about" className="hover:text-slate-900">About AEO Nexus</Link>
-              </li>
-              <li>
-                <Link href="/resources" className="hover:text-slate-900">Resources & Blog</Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-slate-900">Contact Us</Link>
-              </li>
-              <li>
-                <Link href="/legal/terms" className="hover:text-slate-900">Terms of Service</Link>
-              </li>
-              <li>
-                <Link href="/legal/privacy" className="hover:text-slate-900">Privacy Policy</Link>
-              </li>
-            </ul>
-          </div>
+          {/* Link Columns */}
+          {FOOTER_COLUMNS.map((col) => (
+            <div key={col.heading} className="space-y-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-nexus-text">
+                {col.heading}
+              </h2>
+              <ul className="space-y-2 text-xs sm:text-sm">
+                {col.links.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className="text-nexus-muted hover:text-nexus-primary transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
-        <div className="mt-12 pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
-          <p>© {new Date().getFullYear()} AEO Nexus Technologies Inc. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <Link href="/legal/privacy" className="hover:text-slate-600">Privacy</Link>
-            <Link href="/legal/terms" className="hover:text-slate-600">Terms</Link>
-            <Link href="/contact" className="hover:text-slate-600">Security Inquiries</Link>
+        <div className="mt-12 pt-8 border-t border-nexus-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-nexus-muted">
+          <p>© {new Date().getFullYear()} AEO Nexus. All rights reserved.</p>
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <Link href="/security" className="hover:text-nexus-primary transition-colors">
+              Security
+            </Link>
+            <Link href="/legal/privacy" className="hover:text-nexus-primary transition-colors">
+              Privacy
+            </Link>
+            <Link href="/legal/terms" className="hover:text-nexus-primary transition-colors">
+              Terms
+            </Link>
+            <Link href="/legal/cookies" className="hover:text-nexus-primary transition-colors">
+              Cookies
+            </Link>
           </div>
         </div>
       </div>
     </footer>
   );
 }
-

@@ -1,105 +1,158 @@
-import React from 'react';
+import * as React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PublicHeader } from '../../components/layout/public-header';
-import { PublicFooter } from '../../components/layout/public-footer';
-import { Card, CardTitle, CardDescription, Button, Badge } from '@aeo-nexus/ui';
+import { Badge, Card, buttonVariants } from '@aeo-nexus/ui';
+import { PublicPageShell } from '../../components/marketing/page-shell';
+import { CtaBand } from '../../components/marketing/cta-band';
 
-export const metadata = {
-  title: 'Features — AEO Nexus Global Business OS',
-  description: 'Explore the full architectural capabilities of the AEO Nexus business operating system.',
+export const metadata: Metadata = {
+  title: 'Features',
+  description:
+    'Explore AEO Nexus features across AI studios, business workflows, autonomous agents, projects, knowledge bases, and productivity tools.',
 };
+
+const FEATURE_GROUPS = [
+  {
+    badge: '28 Studios',
+    title: 'Purpose-Built AI Studios',
+    description:
+      'Dedicated interfaces across Creation, Intelligence & Research, Operations & Business OS, Agents & Automation, and Developer & Integration.',
+    points: [
+      'Canonical 28-studio catalog built on eight reusable workspace templates',
+      'Explicit MVP Preview vs Roadmap wave transparency on every studio',
+      'Shared command palette and pillar-based discovery',
+    ],
+    href: '/studios',
+    cta: 'Browse 28 Studios',
+  },
+  {
+    badge: 'Operations',
+    title: 'Projects, Tasks & Knowledge Base',
+    description:
+      'Connect strategic deliverables to concrete execution boards, asset folders, and versioned internal documentation.',
+    points: [
+      'Workspace-scoped projects, task columns, and threaded comments',
+      'Structured asset folders and metadata tracking',
+      'Versioned knowledge documents informing workspace workflows',
+    ],
+    href: '/solutions/business-automation',
+    cta: 'Explore Business Automation',
+  },
+  {
+    badge: 'Governance',
+    title: 'Scoped AI Agents & Approvals',
+    description:
+      'Keep humans in control with structured agent conversations, execution traces, and explicit approval review queues.',
+    points: [
+      'Workspace-level AI directives and configurable usage budgets',
+      'Visible tool-call execution steps and trace logs',
+      'Manager-level approval review for sensitive workspace actions',
+    ],
+    href: '/solutions/ai-agents',
+    cta: 'Explore AI Agents',
+  },
+  {
+    badge: 'Automation',
+    title: 'Structured AI Workflows',
+    description:
+      'Design repeatable multi-step trigger, AI processing, branching, and notification sequences.',
+    points: [
+      'Clear node-graph architecture for triggers, prompts, and routing',
+      'Queue-backed asynchronous worker architecture (planned backend rollout)',
+      'Integration & API studio blueprint for scoped keys and webhooks',
+    ],
+    href: '/solutions/ai-workflows',
+    cta: 'Explore AI Workflows',
+  },
+  {
+    badge: 'Discovery',
+    title: 'Research, SEO & AEO Intelligence',
+    description:
+      'Move from fragmented search spreadsheets to structured research dossiers and Answer Engine Optimization workflows.',
+    points: [
+      'Organized findings, competitor profiles, audience ICPs, and source citations',
+      'Dedicated AEO question mapping for conversational discovery readiness',
+      'Direct path from research dossiers to strategic plans and content',
+    ],
+    href: '/solutions/seo-and-aeo',
+    cta: 'Explore SEO & AEO',
+  },
+  {
+    badge: 'Marketing',
+    title: 'Content, Campaigns & Website Builder',
+    description:
+      'Produce brand-consistent writing, multi-channel campaign drafts, and modular web pages from one brand kit.',
+    points: [
+      'Shared workspace brand colors, voice settings, and messaging profiles',
+      'Modular multi-section website workspace with responsive viewport previews',
+      'Planned creative visual, audio, video, and social calendar studios',
+    ],
+    href: '/solutions/content-and-marketing',
+    cta: 'Explore Content & Marketing',
+  },
+];
 
 export default function FeaturesPage() {
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-slate-900 flex flex-col antialiased">
-      <PublicHeader />
-
-      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
-        <div className="text-center space-y-4 max-w-3xl mx-auto">
-          <Badge variant="primary">Architectural Capabilities</Badge>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
-            Engineered For The Autonomous Business Era
+    <PublicPageShell>
+      <section className="border-b border-nexus-border bg-nexus-surface">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-5">
+          <Badge variant="primary" size="sm">
+            Platform Capabilities
+          </Badge>
+          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-nexus-text max-w-4xl">
+            Everything structured around your workspace context.
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Every layer of AEO Nexus is built to replace fragile point-solutions with an integrated, typed, enterprise-grade operating system.
+          <p className="text-base sm:text-lg text-nexus-muted leading-relaxed max-w-3xl">
+            Review the core features designed into AEO Nexus—covering AI studios, workflows, agents,
+            projects, knowledge management, and marketing capabilities.
           </p>
         </div>
+      </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {[
-            {
-              title: 'Centralized Single-Identity Auth',
-              desc: 'Dual-token architecture with 15-minute stateless JWTs, rotating 7-day refresh tokens, cryptographic SHA-256 token hashing, and automatic session revocation upon suspicious token reuse.',
-              icon: '🔐',
-              tags: ['Bcrypt 12 Rounds', 'Token Rotation', 'Session Revocation'],
-            },
-            {
-              title: 'Serverless Tenant Isolation',
-              desc: 'Relational data segregation hosted on Neon Serverless PostgreSQL. Built-in sole-owner protection prevents accidental workspace abandonment and guarantees audit trail preservation.',
-              icon: '🏢',
-              tags: ['Neon PostgreSQL', 'Prisma ORM', 'Zero Data Leakage'],
-            },
-            {
-              title: 'Answer Engine Optimization (AEO)',
-              desc: 'Optimize your business entity data for the generative search era. Structured JSON-LD schema generation and conversational entity calibration ensure accurate citations on Perplexity, ChatGPT, and Gemini.',
-              icon: '🎯',
-              tags: ['Generative AI Citations', 'Entity Graphs', 'Query Gap Analysis'],
-            },
-            {
-              title: 'Distributed Background Queueing',
-              desc: 'Background job dispatching built on BullMQ and Redis. Handles asynchronous asset generation, automated client emails, scheduled telemetry, and dead-letter queue isolation.',
-              icon: '⚡',
-              tags: ['BullMQ', 'Redis 7', 'Dead-Letter Resiliency'],
-            },
-            {
-              title: 'Unified Brand Kit & Voice Tokens',
-              desc: 'Configure primary and secondary color palettes, logos, and editorial tone guidelines once. Every downstream campaign, asset, and document adheres strictly to your brand tokens.',
-              icon: '🎨',
-              tags: ['Hex Design Tokens', 'Tone Consistency', 'Automated Compliance'],
-            },
-            {
-              title: 'Cross-Platform Client Ecosystem',
-              desc: 'Native Flutter mobile client for iOS and Android sharing the exact same authenticated REST API, biometric secure storage, and Riverpod reactive state architecture.',
-              icon: '📱',
-              tags: ['Flutter 3.44+', 'Keychain / Keystore', 'Offline Readiness'],
-            },
-          ].map((feat, idx) => (
-            <Card key={idx} className="border-slate-200 bg-white p-6 space-y-4 shadow-sm">
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">{feat.icon}</span>
-                <CardTitle className="text-lg font-bold text-slate-900">{feat.title}</CardTitle>
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {FEATURE_GROUPS.map((group) => (
+            <Card key={group.title} interactive className="p-6 flex flex-col justify-between gap-6">
+              <div className="space-y-3">
+                <Badge variant="secondary" size="sm">
+                  {group.badge}
+                </Badge>
+                <h2 className="text-xl font-semibold text-nexus-text">{group.title}</h2>
+                <p className="text-sm text-nexus-muted leading-relaxed">{group.description}</p>
+                <ul className="space-y-2 pt-2 text-xs sm:text-sm text-nexus-text">
+                  {group.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2">
+                      <span className="text-nexus-success font-bold" aria-hidden="true">
+                        ✓
+                      </span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <CardDescription className="text-xs text-slate-600 leading-relaxed">
-                {feat.desc}
-              </CardDescription>
-              <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-                {feat.tags.map((t) => (
-                  <Badge key={t} variant="outline" className="text-[10px]">
-                    {t}
-                  </Badge>
-                ))}
+              <div>
+                <Link
+                  href={group.href}
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                >
+                  {group.cta}
+                </Link>
               </div>
             </Card>
           ))}
         </div>
+      </section>
 
-        <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-r from-[#3563F6] to-[#6554E8] text-white text-center space-y-4">
-          <h3 className="text-2xl sm:text-3xl font-bold">Ready to Experience AEO Nexus?</h3>
-          <p className="text-xs sm:text-sm text-blue-100 max-w-xl mx-auto">
-            Initialize your tenant workspace in minutes and explore the full functional toolset.
-          </p>
-          <div className="pt-2">
-            <Link href="/register">
-              <Button size="lg" className="bg-white text-[#3563F6] hover:bg-slate-100 font-bold text-xs px-8">
-                Start Free Trial →
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </main>
-
-      <PublicFooter />
-    </div>
+      <CtaBand
+        badge="Compare"
+        title="See why teams consolidate onto one workspace OS"
+        description="Compare fragmented single-purpose AI tools against the unified AEO Nexus architecture."
+        primaryLabel="Why AEO Nexus"
+        primaryHref="/why-aeo-nexus"
+        secondaryLabel="View Pricing Status"
+        secondaryHref="/pricing"
+      />
+    </PublicPageShell>
   );
 }
-

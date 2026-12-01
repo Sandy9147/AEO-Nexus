@@ -1,107 +1,128 @@
-import React from 'react';
+import * as React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PublicHeader } from '../../components/layout/public-header';
-import { PublicFooter } from '../../components/layout/public-footer';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge } from '@aeo-nexus/ui';
+import { Badge, Card, Notification, StudioIcon, buttonVariants, cn } from '@aeo-nexus/ui';
+import { PublicPageShell } from '../../components/marketing/page-shell';
+import { SITE_CONFIG } from '../../lib/site-config';
 
-export const metadata = {
-  title: 'Sign In — AEO Nexus Portals',
-  description: 'Access your Customer Dashboard, Agency Portal, or Administration control center.',
+export const metadata: Metadata = {
+  title: 'Sign In — Select Your Portal',
+  description:
+    'Choose your AEO Nexus portal: Customer Workspace, Agency Partner Portal, Admin Console, or Superadmin Control Center.',
 };
 
 const PORTALS = [
   {
     name: 'Customer Workspace',
-    desc: 'Access your business dashboard, brand kit, and active workspace tools.',
-    port: 'http://localhost:3001/login',
+    description:
+      'Access your organization workspace, projects, knowledge hub, Discover/Plan/Build modules, and 28 AI studio previews.',
+    href: `${SITE_CONFIG.portals.customer}/login`,
     badge: 'Customer',
-    icon: '🏢',
+    iconName: 'Briefcase',
     primary: true,
   },
   {
     name: 'Agency Partner Portal',
-    desc: 'Manage multiple client organizations, cross-tenant campaigns, and agency billing.',
-    port: 'http://localhost:3002/login',
-    badge: 'Agencies',
-    icon: '👥',
+    description:
+      'Dedicated multi-client portal for managing agency teams, client workspaces, and consolidated operations.',
+    href: `${SITE_CONFIG.portals.agency}/login`,
+    badge: 'Agency',
+    iconName: 'Share2',
     primary: false,
   },
   {
     name: 'Platform Administration',
-    desc: 'Platform operations, system audit logs, and support agent access.',
-    port: 'http://localhost:3003/login',
-    badge: 'Admins',
-    icon: '🛡️',
+    description:
+      'Operations console for tenant governance, support administration, and platform audit oversight.',
+    href: `${SITE_CONFIG.portals.admin}/login`,
+    badge: 'Admin',
+    iconName: 'FileCheck',
     primary: false,
   },
   {
     name: 'Superadmin Control Center',
-    desc: 'Root platform governance, multi-region database metrics, and master controls.',
-    port: 'http://localhost:3004/login',
+    description:
+      'Root platform governance, global telemetry, provider configuration, and security policies.',
+    href: `${SITE_CONFIG.portals.superadmin}/login`,
     badge: 'Superadmin',
-    icon: '⚡',
+    iconName: 'Zap',
     primary: false,
   },
 ];
 
 export default function PublicLoginPage() {
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-slate-900 flex flex-col antialiased">
-      <PublicHeader />
-
-      <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
-        <div className="text-center space-y-3 max-w-xl mx-auto">
-          <Badge variant="primary">Centralized Identity</Badge>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
-            Select Your Portal
+    <PublicPageShell>
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-10">
+        <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <Badge variant="primary" size="sm">
+            Unified Identity Architecture
+          </Badge>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-nexus-text">
+            Select your AEO Nexus portal
           </h1>
-          <p className="text-sm text-slate-600">
-            AEO Nexus utilizes a single master identity service. Select the application context you wish to access.
+          <p className="text-sm sm:text-base text-nexus-muted leading-relaxed">
+            Choose the portal that matches your operational role. Portal destinations use
+            environment configuration (defaulting to local development ports when unset).
           </p>
         </div>
 
+        <Notification variant="info" title="Portal Navigation Notice">
+          Clicking a portal link opens that portal&apos;s login route. During local frontend-only
+          testing, ensure the corresponding portal app is running on its configured URL.
+        </Notification>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          {PORTALS.map((p) => (
+          {PORTALS.map((portal) => (
             <Card
-              key={p.name}
-              className={`p-6 space-y-4 shadow-sm flex flex-col justify-between transition ${
-                p.primary
-                  ? 'border-[#3563F6] ring-1 ring-[#3563F6] bg-white'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
-              }`}
+              key={portal.name}
+              interactive
+              className={cn(
+                'p-6 flex flex-col justify-between gap-6',
+                portal.primary && 'border-nexus-primary ring-1 ring-nexus-primary',
+              )}
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl">{p.icon}</span>
-                  <Badge variant={p.primary ? 'primary' : 'outline'} className="text-[10px]">
-                    {p.badge}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="w-10 h-10 rounded-xl bg-nexus-mint text-nexus-primary flex items-center justify-center">
+                    <StudioIcon name={portal.iconName} className="w-5 h-5" />
+                  </div>
+                  <Badge variant={portal.primary ? 'primary' : 'outline'} size="sm">
+                    {portal.badge}
                   </Badge>
                 </div>
-                <h3 className="text-base font-bold text-slate-900">{p.name}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{p.desc}</p>
+                <h2 className="text-lg font-semibold text-nexus-text">{portal.name}</h2>
+                <p className="text-xs sm:text-sm text-nexus-muted leading-relaxed">
+                  {portal.description}
+                </p>
               </div>
 
-              <div className="pt-4 border-t border-slate-100">
-                <a href={p.port} className="block">
-                  <Button variant={p.primary ? 'primary' : 'outline'} className="w-full text-xs">
-                    Sign In to {p.badge} →
-                  </Button>
+              <div className="pt-4 border-t border-nexus-border space-y-2">
+                <a
+                  href={portal.href}
+                  className={buttonVariants({
+                    variant: portal.primary ? 'primary' : 'outline',
+                    size: 'md',
+                    className: 'w-full',
+                  })}
+                >
+                  Continue to {portal.badge} Portal
                 </a>
+                <p className="text-[11px] font-mono text-nexus-muted text-center truncate">
+                  {portal.href}
+                </p>
               </div>
             </Card>
           ))}
         </div>
 
-        <div className="text-center text-xs text-slate-500 pt-4">
-          Don&apos;t have an account yet?{' '}
-          <Link href="/register" className="text-[#3563F6] font-semibold hover:underline">
-            Register your business workspace
+        <p className="text-center text-sm text-nexus-muted">
+          New to AEO Nexus?{' '}
+          <Link href="/register" className="text-nexus-primary font-semibold hover:underline">
+            Create an account
           </Link>
-        </div>
-      </main>
-
-      <PublicFooter />
-    </div>
+        </p>
+      </section>
+    </PublicPageShell>
   );
 }
-

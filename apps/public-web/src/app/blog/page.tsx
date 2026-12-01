@@ -1,83 +1,74 @@
-import React from 'react';
+import * as React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PublicHeader } from '../../components/layout/public-header';
-import { PublicFooter } from '../../components/layout/public-footer';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge } from '@aeo-nexus/ui';
+import { Badge, Card, Notification, buttonVariants } from '@aeo-nexus/ui';
+import { PublicPageShell } from '../../components/marketing/page-shell';
+import { SAMPLE_RESOURCES } from '../../fixtures/public-content';
 
-export const metadata = {
-  title: 'Blog & Engineering Insights — AEO Nexus Global Business OS',
-  description: 'Articles on Answer Engine Optimization, multi-tenant cloud databases, and AI operations.',
+export const metadata: Metadata = {
+  title: 'Sample Insights & Product Notes',
+  description:
+    'Browse clearly labeled sample insights and architecture notes illustrating the AEO Nexus editorial layout.',
 };
-
-const POSTS = [
-  {
-    title: 'Why Traditional SEO Is Rapidly Giving Way to Answer Engine Optimization',
-    slug: 'seo-to-aeo-shift',
-    date: 'November 12, 2026',
-    author: 'AEO Nexus Engineering Team',
-    summary:
-      'As conversational search models become the primary interface for information discovery, brands must adapt from page keywords to structured entity graphs.',
-    tag: 'Industry Analysis',
-  },
-  {
-    title: 'Implementing Dual-Token Refresh Rotation & Replay Detection in NestJS',
-    slug: 'dual-token-security',
-    date: 'November 10, 2026',
-    author: 'Security Architecture Group',
-    summary:
-      'A deep dive into mitigating refresh token interception: token hashing, sliding window rate limits, and automated token family revocation.',
-    tag: 'Application Security',
-  },
-  {
-    title: 'Serverless PostgreSQL at Scale: Lessons from Neon Database Multi-Tenancy',
-    slug: 'neon-multi-tenancy',
-    date: 'November 8, 2026',
-    author: 'DevOps & Infrastructure Team',
-    summary:
-      'How serverless compute wake-up latency, connection pooling, and direct migration connections power modern SaaS platforms.',
-    tag: 'Database Architecture',
-  },
-];
 
 export default function BlogPage() {
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-slate-900 flex flex-col antialiased">
-      <PublicHeader />
-
-      <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
-        <div className="space-y-3 pb-4 border-b border-slate-200">
-          <Badge variant="primary">Nexus Insights</Badge>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
-            Engineering & Product Insights
+    <PublicPageShell>
+      <section className="border-b border-nexus-border bg-nexus-surface">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-5">
+          <Badge variant="warning" size="sm">
+            Sample Insights Preview
+          </Badge>
+          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-nexus-text">
+            AEO Nexus Insights & Product Notes
           </h1>
-          <p className="text-sm text-slate-600">
-            Technical write-ups, industry research, and architecture breakdowns from the AEO Nexus team.
+          <p className="text-base sm:text-lg text-nexus-muted leading-relaxed max-w-2xl">
+            Architectural perspectives on Answer Engine Optimization, governed AI agents, and the
+            28-studio workspace model.
           </p>
+          <Notification variant="info" title="Sample Editorial Content">
+            All entries listed here are clearly labeled sample preview notes rather than live
+            CMS-published blog articles.
+          </Notification>
         </div>
+      </section>
 
-        <div className="space-y-6">
-          {POSTS.map((post) => (
-            <Card key={post.slug} className="border-slate-200 bg-white p-6 sm:p-8 space-y-4 shadow-sm hover:border-[#3563F6]/40 transition">
-              <div className="flex items-center justify-between text-[11px] text-slate-400">
-                <span className="font-semibold text-[#3563F6] uppercase tracking-wider">{post.tag}</span>
-                <span>{post.date} • {post.author}</span>
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-5">
+        {SAMPLE_RESOURCES.map((post) => (
+          <Card key={post.slug} interactive className="p-6 sm:p-8 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Badge variant="warning" size="sm">
+                  {post.type}
+                </Badge>
+                <Badge variant="primary" size="sm">
+                  {post.category}
+                </Badge>
               </div>
-              <h2 className="text-xl font-bold text-slate-900 leading-snug">
+              <span className="text-xs text-nexus-muted">
+                {post.updatedLabel} • {post.readTime}
+              </span>
+            </div>
+            <h2 className="text-xl font-bold text-nexus-text">
+              <Link
+                href={`/blog/${post.slug}`}
+                className="hover:text-nexus-primary transition-colors"
+              >
                 {post.title}
-              </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">{post.summary}</p>
-              <div className="pt-2">
-                <Link href={`/resources`} className="text-xs font-semibold text-[#3563F6] hover:underline">
-                  Read Article →
-                </Link>
-              </div>
-            </Card>
-          ))}
-        </div>
-      </main>
-
-      <PublicFooter />
-    </div>
+              </Link>
+            </h2>
+            <p className="text-sm text-nexus-muted leading-relaxed">{post.summary}</p>
+            <div className="pt-2">
+              <Link
+                href={`/blog/${post.slug}`}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              >
+                Read Sample Article
+              </Link>
+            </div>
+          </Card>
+        ))}
+      </section>
+    </PublicPageShell>
   );
 }
-

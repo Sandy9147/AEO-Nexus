@@ -1,66 +1,91 @@
-import React from 'react';
-import { PublicHeader } from '../../../components/layout/public-header';
-import { PublicFooter } from '../../../components/layout/public-footer';
+import * as React from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Badge, Card, Notification } from '@aeo-nexus/ui';
+import { PublicPageShell } from '../../../components/marketing/page-shell';
 
-export const metadata = {
-  title: 'Terms of Service — AEO Nexus Global Business OS',
-  description: 'Terms and conditions governing the use of the AEO Nexus business operating system.',
+export const metadata: Metadata = {
+  title: 'Terms of Service (Draft)',
+  description:
+    'Draft terms of service placeholder for AEO Nexus pending formal legal counsel review.',
 };
 
-export default function TermsPage() {
+export default function TermsOfServicePage() {
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-slate-900 flex flex-col antialiased">
-      <PublicHeader />
-
-      <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
-        <div className="space-y-2 pb-4 border-b border-slate-200">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#3563F6]">
-            Legal Agreement
-          </span>
-          <h1 className="text-3xl font-extrabold text-slate-900">Terms of Service</h1>
-          <p className="text-xs text-slate-500">Effective Date: November 13, 2026</p>
+    <PublicPageShell>
+      <section className="border-b border-nexus-border bg-nexus-surface">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-4">
+          <Badge variant="warning" size="sm">
+            Draft Legal Placeholder
+          </Badge>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-nexus-text">
+            Terms of Service
+          </h1>
+          <p className="text-sm text-nexus-muted">
+            Status: Draft Placeholder — Subject to formal legal review before commercial launch.
+          </p>
+          <Notification variant="warning" title="Draft Terms Notice">
+            These terms are a structural placeholder provided for frontend completeness. Final
+            binding Terms of Service will be published upon formal legal review and commercial
+            release.
+          </Notification>
         </div>
+      </section>
 
-        <div className="prose prose-slate max-w-none space-y-6 text-xs sm:text-sm text-slate-700 leading-relaxed bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <Card className="p-6 sm:p-10 space-y-8 text-sm text-nexus-muted leading-relaxed">
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-slate-900">1. Acceptance of Terms</h2>
+            <h2 className="text-lg font-semibold text-nexus-text">1. Preview Evaluation Scope</h2>
             <p>
-              By accessing, registering for, or using the AEO Nexus business operating system (&quot;Platform&quot; or &quot;Service&quot;), provided by AEO Nexus Technologies Inc., you agree to be bound by these Terms of Service. If you are entering into this agreement on behalf of a company or other legal entity, you represent that you hold the authority to bind such entity.
+              This public website and any linked frontend preview workspaces are provided to
+              communicate AEO Nexus&apos;s architecture and user experience. Features labeled as
+              Preview or Roadmap are subject to change before general availability.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-slate-900">2. Central Identity & Account Responsibilities</h2>
+            <h2 className="text-lg font-semibold text-nexus-text">
+              2. Account & Role Responsibility
+            </h2>
             <p>
-              You must provide accurate, complete information when creating a user account. You are solely responsible for maintaining the confidentiality of your credentials, session tokens, and passwords. You agree to notify AEO Nexus immediately of any unauthorized access to your account or session token compromises.
+              Workspace owners and administrators are responsible for managing member invitations,
+              assigning least-privilege workspace roles, and maintaining credential hygiene for
+              their accounts.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-slate-900">3. Multi-Tenant Workspace & Data Boundaries</h2>
+            <h2 className="text-lg font-semibold text-nexus-text">
+              3. Acceptable Use & Rate Governance
+            </h2>
             <p>
-              Workspaces are logically isolated. Workspace owners and administrators are responsible for managing member invitations, assigning appropriate roles, and ensuring that no unauthorized parties are granted access. Sole-owner accounts cannot be deleted or demoted without first appointing a successor owner.
+              Users may not attempt to bypass workspace boundaries, circumvent API rate limits,
+              probe unauthorized tenant resources, or misuse platform endpoints.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-slate-900">4. Answer Engine Optimization & Content Integrity</h2>
+            <h2 className="text-lg font-semibold text-nexus-text">
+              4. Pricing & Billing Availability
+            </h2>
             <p>
-              You retain all rights and intellectual property in your company data, brand kits, and business profiles. You agree not to upload fraudulent entity data, deceptive claims, or illegal materials to conversational search indexes.
+              No commercial billing, subscription commitments, or payment processing terms are
+              active on this site today. Final commercial terms will accompany finalized pricing.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-slate-900">5. Limitation of Liability</h2>
+            <h2 className="text-lg font-semibold text-nexus-text">5. Questions</h2>
             <p>
-              AEO Nexus provides services &quot;as is&quot; without warranties of any kind. Under no circumstances shall AEO Nexus Technologies Inc. be liable for indirect, incidental, or consequential damages resulting from platform downtime, third-party search engine index shifts, or security breaches arising from user credential compromise.
+              For inquiries regarding upcoming commercial terms, please visit our{' '}
+              <Link href="/contact" className="text-nexus-primary font-medium hover:underline">
+                Contact page
+              </Link>
+              .
             </p>
           </section>
-        </div>
-      </main>
-
-      <PublicFooter />
-    </div>
+        </Card>
+      </section>
+    </PublicPageShell>
   );
 }
-

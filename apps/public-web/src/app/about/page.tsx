@@ -1,86 +1,143 @@
-import React from 'react';
+import * as React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PublicHeader } from '../../components/layout/public-header';
-import { PublicFooter } from '../../components/layout/public-footer';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge } from '@aeo-nexus/ui';
+import { Badge, Card, buttonVariants } from '@aeo-nexus/ui';
+import { PublicPageShell } from '../../components/marketing/page-shell';
+import { CtaBand } from '../../components/marketing/cta-band';
 
-export const metadata = {
-  title: 'About AEO Nexus — Global AI-Powered Business Operating System',
-  description: 'Our mission, architectural principles, and the engineering behind AEO Nexus.',
+export const metadata: Metadata = {
+  title: 'About AEO Nexus',
+  description:
+    'Learn about the vision, architectural principles, and multi-portal design behind AEO Nexus.',
 };
+
+const PRINCIPLES = [
+  {
+    title: 'Context Before Generation',
+    description:
+      'AI tools are only as useful as the operational context behind them. AEO Nexus anchors every studio to structured business profiles, brand guidelines, and curated knowledge.',
+  },
+  {
+    title: 'Specialized Ergonomics',
+    description:
+      'Writing long-form copy, inspecting research dossiers, designing websites, and managing pipelines each demand dedicated workspace layouts—not a single generic prompt box.',
+  },
+  {
+    title: 'Governance & Honesty',
+    description:
+      'We build explicit role boundaries, approval checkpoints, and clear preview-vs-roadmap status labels so teams always understand what is live and what is planned.',
+  },
+  {
+    title: 'Multi-Portal Clarity',
+    description:
+      'Separating customer workspaces, agency client operations, admin governance, superadmin infrastructure, and mobile companion workflows keeps each experience focused.',
+  },
+];
+
+const ECOSYSTEM_SURFACES = [
+  {
+    name: 'Public Website',
+    scope: 'Platform overview, 28-studio directory, solutions, documentation, and trust pages.',
+  },
+  {
+    name: 'Customer Workspace Portal',
+    scope: 'Day-to-day workspaces, projects, assets, knowledge, AI studios, Discover, Plan, and Build.',
+  },
+  {
+    name: 'Agency Partner Portal',
+    scope: 'Planned multi-client workspace management, team seats, reporting, and white-label settings.',
+  },
+  {
+    name: 'Admin & Superadmin Consoles',
+    scope: 'Planned operational governance, audit trails, provider telemetry, and platform configuration.',
+  },
+  {
+    name: 'Flutter Mobile Companion',
+    scope: 'Planned thumb-zone mobile experience for quick prompts, briefings, library review, and tasks.',
+  },
+];
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-slate-900 flex flex-col antialiased">
-      <PublicHeader />
-
-      <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
-        <div className="space-y-4 text-center">
-          <Badge variant="primary">Our Mission</Badge>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
-            Building the Operating System for Autonomous Commerce
+    <PublicPageShell>
+      <section className="border-b border-nexus-border bg-nexus-surface">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-5">
+          <Badge variant="primary" size="sm">
+            About AEO Nexus
+          </Badge>
+          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-nexus-text">
+            Building a calmer, unified operating system for AI-native businesses.
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            We believe the next decade of business will be defined by organizations that operate seamlessly alongside autonomous AI engines rather than treating software as a passive text box.
+          <p className="text-base sm:text-lg text-nexus-muted leading-relaxed max-w-3xl">
+            Modern teams juggle dozens of disconnected SaaS subscriptions and ad-hoc AI tabs. AEO
+            Nexus is architected to consolidate AI studios, strategic planning, business workflows,
+            and Answer Engine Optimization into one structured multi-tenant platform.
           </p>
-        </div>
-
-        <Card className="border-slate-200 bg-white p-6 sm:p-10 space-y-6 shadow-sm">
-          <h2 className="text-xl font-bold text-slate-900">The Problem With Traditional SaaS</h2>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Modern enterprises spend exorbitant sums stitching together fragmented SaaS point solutions: one tool for CRM, another for email newsletters, another for SEO keyword audits, and a dozen ad-hoc scripts to keep them in sync. When conversational AI arrived, businesses were left scrambling to copy-paste context between chat windows and separate databases.
-          </p>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            AEO Nexus was designed from the ground up as a unified, type-safe, multi-tenant operating system. By establishing your business profile, brand kit, and team roles in a single database layer, autonomous tools can coordinate work with zero human friction.
-          </p>
-        </Card>
-
-        <div className="space-y-6">
-          <h2 className="text-xl font-bold text-slate-900 text-center">Core Engineering Values</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-5 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-2">
-              <span className="text-2xl">🛡️</span>
-              <h3 className="text-sm font-bold text-slate-900">Truth in Engineering</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                We never advertise features that do not exist, fabricate testimonials, or inflate telemetry. What you see is backed by real code.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-2">
-              <span className="text-2xl">⚡</span>
-              <h3 className="text-sm font-bold text-slate-900">Strict Type Safety</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                From database migrations to frontend state, contracts are validated with Zod, TypeScript, and Prisma across 100% of routes.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-2">
-              <span className="text-2xl">🌐</span>
-              <h3 className="text-sm font-bold text-slate-900">True Tenant Isolation</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Data security is never an afterthought. Role guards, foreign keys, and cryptographic hashes protect your organizational assets.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-8 rounded-2xl bg-[#EAF0FF] border border-blue-200 text-center space-y-4">
-          <h3 className="text-lg font-bold text-slate-900">Explore the Platform</h3>
-          <p className="text-xs text-slate-600 max-w-md mx-auto">
-            Experience our centralized identity and workspace capabilities firsthand.
-          </p>
-          <div className="flex justify-center gap-3">
-            <Link href="/register">
-              <Button variant="primary" size="sm" className="text-xs">
-                Create Free Workspace →
-              </Button>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Link href="/platform" className={buttonVariants({ variant: 'primary', size: 'md' })}>
+              Explore Platform Architecture
+            </Link>
+            <Link href="/why-aeo-nexus" className={buttonVariants({ variant: 'outline', size: 'md' })}>
+              Why AEO Nexus
             </Link>
           </div>
         </div>
-      </main>
+      </section>
 
-      <PublicFooter />
-    </div>
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-10">
+        <div className="space-y-2">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-nexus-text">
+            Product & Engineering Principles
+          </h2>
+          <p className="text-sm sm:text-base text-nexus-muted max-w-2xl">
+            Every design and engineering decision in AEO Nexus prioritizes long-term clarity,
+            accessibility, and tenant isolation.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {PRINCIPLES.map((principle) => (
+            <Card key={principle.title} className="p-6 space-y-2.5">
+              <h3 className="text-base font-semibold text-nexus-text">{principle.title}</h3>
+              <p className="text-sm text-nexus-muted leading-relaxed">{principle.description}</p>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="border-t border-nexus-border bg-nexus-surface">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+          <div className="space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-nexus-text">
+              The AEO Nexus Ecosystem
+            </h2>
+            <p className="text-sm sm:text-base text-nexus-muted max-w-2xl">
+              One cohesive design system and canonical domain model spanning web portals and mobile.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {ECOSYSTEM_SURFACES.map((surface) => (
+              <Card key={surface.name} className="p-5 bg-nexus-bg">
+                <h3 className="text-sm font-semibold text-nexus-text">{surface.name}</h3>
+                <p className="text-xs sm:text-sm text-nexus-muted mt-1 leading-relaxed">
+                  {surface.scope}
+                </p>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <CtaBand
+        badge="Connect"
+        title="Have questions about our platform roadmap or partnership plans?"
+        description="Explore our documentation or send an inquiry to our team."
+        primaryLabel="Contact Us"
+        primaryHref="/contact"
+        secondaryLabel="Read Documentation"
+        secondaryHref="/docs"
+      />
+    </PublicPageShell>
   );
 }
-
