@@ -1,308 +1,356 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import { CustomerShell } from '../../components/layout/customer-shell';
+import * as React from 'react';
+import { Shield, Trash2, UserPlus, Users } from 'lucide-react';
 import {
+  AlertDialog,
+  Avatar,
+  Badge,
+  Button,
   Card,
+  CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
-  Button,
-  Badge,
+  DataTable,
+  DataTableColumn,
+  EmptyState,
   Input,
+  Modal,
+  Notification,
+  Select,
+  SkeletonTable,
+  useToast,
 } from '@aeo-nexus/ui';
-import { WorkspaceMemberInfo, WorkspaceInvitationInfo } from '@aeo-nexus/contracts';
+import { CustomerShell } from '../../components/layout/customer-shell';
+import { PreviewStateBar } from '../../components/common/preview-state-bar';
+import { useCustomerPreview } from '../../context/customer-preview-context';
+import { TeamMemberFixture } from '../../fixtures/customer-fixtures';
 
-const WORKSPACE_ROLES = [
-  { value: 'WORKSPACE_ADMIN', label: 'Admin (Full workspace control)' },
-  { value: 'WORKSPACE_MANAGER', label: 'Manager (Manage tools & content)' },
-  { value: 'EDITOR', label: 'Editor (Create and edit assets)' },
-  { value: 'VIEWER', label: 'Viewer (Read-only visibility)' },
+const ROLE_OPTIONS: Array<{ value: TeamMemberFixture['role']; label: string }> = [
+  { value: 'WORKSPACE_ADMIN', label: 'Admin — Manage billing, settings & members' },
+  { value: 'WORKSPACE_MANAGER', label: 'Manager — Approve workflows & agent tasks' },
+  { value: 'EDITOR', label: 'Editor — Create & edit projects, docs & studios' },
+  { value: 'VIEWER', label: 'Viewer — Read-only workspace access' },
 ];
 
+const ROLE_BADGE: Record<
+  TeamMemberFixture['role'],
+  { label: string; variant: 'primary' | 'accent' | 'warning' | 'success' | 'outline' }
+> = {
+  WORKSPACE_OWNER: { label: 'Owner', variant: 'primary' },
+  WORKSPACE_ADMIN: { label: 'Admin', variant: 'accent' },
+  WORKSPACE_MANAGER: { label: 'Manager', variant: 'warning' },
+  EDITOR: { label: 'Editor', variant: 'success' },
+  VIEWER: { label: 'Viewer', variant: 'outline' },
+};
+
 export default function TeamPage() {
-  const [members, setMembers] = useState<WorkspaceMemberInfo[]>([]);
-  const [invitations, setInvitations] = useState<WorkspaceInvitationInfo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const { toast } = useToast();
+  const {
+    activeWorkspace,
+    teamMembers,
+    inviteMemberPreview,
+    updateMemberRolePreview,
+    removeMemberPreview,
+    viewMode,
+    setViewMode,
+  } = useCustomerPreview();
 
-  // Invite form state
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState('EDITOR');
-  const [sendingInvite, setSendingInvite] = useState(false);
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null);
+  const [inviteOpen, setInviteOpen] = React.useState(false);
+  const [inviteEmail, setInviteEmail] = React.useState('');
+  const [inviteRole, setInviteRole] = React.useState<TeamMemberFixture['role']>('EDITOR');
+  const [inviteError, setInviteError] = React.useState<string | null>(null);
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+  const [roleEditMember, setRoleEditMember] = React.useState<TeamMemberFixture | null>(null);
+  const [nextRole, setNextRole] = React.useState<TeamMemberFixture['role']>('EDITOR');
+  const [removeTarget, setRemoveTarget] = React.useState<TeamMemberFixture | null>(null);
 
-  const loadTeamData = useCallback(async (wsId: string, token: string) => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const [membersRes, invitesRes] = await Promise.all([
-        fetch(`${API_BASE}/workspaces/${wsId}/members`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        fetch(`${API_BASE}/workspaces/${wsId}/invitations`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-      ]);
-
-      const membersJson = await membersRes.json();
-      const invitesJson = await invitesRes.json();
-
-      if (membersRes.ok && membersJson.success) {
-        setMembers(membersJson.data);
-      }
-      if (invitesRes.ok && invitesJson.success) {
-        setInvitations(invitesJson.data);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Error loading team data');
-    } finally {
-      setLoading(false);
-    }
-  }, [API_BASE]);
-
-  useEffect(() => {
-    const token = localStorage.getItem('aeo_access_token');
-    const wsId = localStorage.getItem('aeo_active_workspace_id');
-
-    if (!token || !wsId) return;
-    setActiveWorkspaceId(wsId);
-    loadTeamData(wsId, token);
-  }, [loadTeamData]);
-
-  const handleSendInvite = async (e: React.FormEvent) => {
+  const handleInvite = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setSuccess(null);
-
-    const token = localStorage.getItem('aeo_access_token');
-    const wsId = activeWorkspaceId;
-
-    if (!token || !wsId || !inviteEmail.trim()) return;
-
-    try {
-      setSendingInvite(true);
-      const res = await fetch(`${API_BASE}/workspaces/${wsId}/invitations`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          email: inviteEmail.trim().toLowerCase(),
-          role: inviteRole,
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok || json.success === false) {
-        throw new Error(json.error?.message || 'Failed to send workspace invitation');
-      }
-
-      setSuccess(`Invitation successfully dispatched to ${inviteEmail}`);
-      setInviteEmail('');
-      loadTeamData(wsId, token);
-    } catch (err: any) {
-      setError(err.message || 'Failed to invite member');
-    } finally {
-      setSendingInvite(false);
+    const cleaned = inviteEmail.trim().toLowerCase();
+    if (!cleaned || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setInviteError('Please enter a valid work email address.');
+      return;
     }
+    if (teamMembers.some((m) => m.email.toLowerCase() === cleaned)) {
+      setInviteError('That email is already listed in this preview workspace.');
+      return;
+    }
+    setInviteError(null);
+    inviteMemberPreview(cleaned, inviteRole);
+    setInviteEmail('');
+    setInviteRole('EDITOR');
+    setInviteOpen(false);
+    toast({
+      variant: 'success',
+      title: 'Invitation added to local preview',
+      description:
+        'No email was sent. Production invitations will use POST /workspaces/:id/invitations.',
+    });
   };
 
-  const handleCancelInvite = async (invitationId: string) => {
-    const token = localStorage.getItem('aeo_access_token');
-    const wsId = activeWorkspaceId;
-    if (!token || !wsId) return;
-
-    try {
-      await fetch(`${API_BASE}/workspaces/${wsId}/invitations/${invitationId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setSuccess('Invitation cancelled');
-      loadTeamData(wsId, token);
-    } catch {
-      setError('Unable to cancel invitation');
-    }
-  };
+  const columns: DataTableColumn<TeamMemberFixture>[] = [
+    {
+      key: 'member',
+      header: 'Member',
+      sortable: true,
+      sortValue: (row) => row.name,
+      render: (row) => (
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar name={row.name} size="sm" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-nexus-text truncate">{row.name}</p>
+            <p className="text-xs text-nexus-muted truncate">{row.email}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'role',
+      header: 'Workspace Role',
+      sortable: true,
+      sortValue: (row) => row.role,
+      render: (row) => {
+        const meta = ROLE_BADGE[row.role];
+        return (
+          <Badge variant={meta.variant} size="sm">
+            {meta.label}
+          </Badge>
+        );
+      },
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (row) => (
+        <Badge variant={row.status === 'ACTIVE' ? 'success' : 'warning'} size="sm">
+          {row.status === 'ACTIVE' ? 'Active' : 'Invited (Preview)'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'lastActive',
+      header: 'Last Active',
+      render: (row) => <span className="text-xs text-nexus-muted">{row.lastActive}</span>,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (row) =>
+        row.role === 'WORKSPACE_OWNER' ? (
+          <span className="text-xs text-nexus-muted">Primary Owner</span>
+        ) : (
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setRoleEditMember(row);
+                setNextRole(row.role);
+              }}
+            >
+              Change Role
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Remove ${row.name}`}
+              onClick={() => setRemoveTarget(row)}
+              className="text-nexus-muted hover:text-nexus-danger"
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </div>
+        ),
+    },
+  ];
 
   return (
-    <CustomerShell>
-      <div className="max-w-5xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Governance
-              </span>
-              <span className="text-slate-300">•</span>
-              <span className="text-xs font-medium text-emerald-600">Access Control</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Team & Role Management
+    <CustomerShell breadcrumbs={[{ label: 'Team & Roles' }]}>
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-nexus-text">
+              Team &amp; Workspace Roles
             </h1>
-            <p className="text-sm text-slate-500 mt-1 max-w-2xl">
-              Invite collaborators, manage tenant roles, and inspect active workspace members. Roles and permissions are strictly enforced server-side.
+            <p className="text-sm text-nexus-muted">
+              Manage workspace membership and role-based governance for {activeWorkspace.name}.
             </p>
           </div>
 
-          <Link href="/settings">
-            <Button size="sm" variant="outline" className="text-xs">
-              Workspace Settings
-            </Button>
-          </Link>
+          <Button variant="primary" size="sm" onClick={() => setInviteOpen(true)}>
+            <UserPlus className="w-4 h-4" /> Invite Member (Preview)
+          </Button>
         </div>
 
-        {error && (
-          <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs">
-            {error}
-          </div>
-        )}
+        <PreviewStateBar label="Team view" />
 
-        {success && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs">
-            {success}
-          </div>
-        )}
+        <Notification variant="info" title="Frontend Team & RBAC Preview">
+          Member invitations, role changes, and removals update local preview memory only. No emails
+          are dispatched and no server RBAC records are modified. Future backend dependencies:{' '}
+          <code className="font-mono text-xs">GET /workspaces/:id/members</code>,{' '}
+          <code className="font-mono text-xs">POST /workspaces/:id/invitations</code>,{' '}
+          <code className="font-mono text-xs">PATCH /workspaces/:id/members/:memberId</code>.
+        </Notification>
 
-        {/* Invite Member Form */}
-        <Card className="border-slate-200 bg-white shadow-sm p-6 space-y-4">
-          <CardHeader className="p-0">
-            <CardTitle className="text-base text-slate-900">Invite New Collaborator</CardTitle>
-            <CardDescription className="text-xs text-slate-500">
-              Send a secure, cryptographically hashed invitation link valid for 7 days.
-            </CardDescription>
-          </CardHeader>
+        {/* Role permissions overview strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {[
+            { role: 'Owner', desc: 'Full workspace control, billing & deletion' },
+            { role: 'Admin', desc: 'Manage members, integrations & policies' },
+            { role: 'Manager', desc: 'Approve AI agent & workflow checkpoints' },
+            { role: 'Editor', desc: 'Create projects, assets, docs & studio runs' },
+            { role: 'Viewer', desc: 'Read-only visibility across workspace' },
+          ].map((item) => (
+            <Card key={item.role}>
+              <CardContent className="p-3.5 space-y-1">
+                <div className="flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-nexus-primary" aria-hidden="true" />
+                  <span className="text-xs font-semibold text-nexus-text">{item.role}</span>
+                </div>
+                <p className="text-xs text-nexus-muted leading-relaxed">{item.desc}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
 
-          <form onSubmit={handleSendInvite} className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-            <div className="sm:col-span-2">
-              <Input
-                type="email"
-                placeholder="colleague@yourcompany.com"
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
-                required
-                className="text-xs bg-white"
-              />
-            </div>
-            <div>
-              <select
-                value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#3563F6]"
-              >
-                {WORKSPACE_ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:col-span-3 flex justify-end">
-              <Button type="submit" variant="primary" size="sm" disabled={sendingInvite}>
-                {sendingInvite ? 'Dispatching Invite...' : 'Send Invitation →'}
-              </Button>
-            </div>
-          </form>
-        </Card>
-
-        {/* Active Members Table */}
-        <Card className="border-slate-200 bg-white shadow-sm overflow-hidden">
-          <CardHeader className="p-5 border-b border-slate-100 flex flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle className="text-base text-slate-900">Active Workspace Members</CardTitle>
-              <CardDescription className="text-xs text-slate-500 mt-0.5">
-                Users with current authentication permissions in this tenant
-              </CardDescription>
-            </div>
-            <Badge variant="outline">{members.length} Active</Badge>
-          </CardHeader>
-
-          <CardContent className="p-0">
-            {loading ? (
-              <div className="p-8 text-center text-xs text-slate-500">Loading team members...</div>
-            ) : members.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">No members found.</div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {members.map((member) => (
-                  <div
-                    key={member.id}
-                    className="p-4 flex items-center justify-between hover:bg-slate-50/50 transition text-xs"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-full bg-[#EAF0FF] text-[#3563F6] font-bold text-xs flex items-center justify-center">
-                        {member.firstName.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <div className="font-semibold text-slate-900">
-                          {member.firstName} {member.lastName}
-                        </div>
-                        <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                          {member.email}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <Badge
-                        variant={member.role === 'WORKSPACE_OWNER' ? 'primary' : 'outline'}
-                        className="text-[10px]"
-                      >
-                        {member.role.replace('WORKSPACE_', '')}
-                      </Badge>
-                      <span className="text-[11px] text-slate-400">
-                        Joined {new Date(member.createdAt).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Pending Invitations Table */}
-        {invitations.length > 0 && (
-          <Card className="border-slate-200 bg-white shadow-sm overflow-hidden">
-            <CardHeader className="p-5 border-b border-slate-100">
-              <CardTitle className="text-base text-slate-900">Pending Invitations</CardTitle>
-              <CardDescription className="text-xs text-slate-500 mt-0.5">
-                Invitations sent awaiting recipient acceptance
+        {viewMode === 'loading' ? (
+          <SkeletonTable rows={5} />
+        ) : viewMode === 'error' ? (
+          <Notification variant="danger" title="Simulated team directory load error">
+            Preview of the recoverable error banner when workspace members cannot be fetched.
+          </Notification>
+        ) : viewMode === 'empty' ? (
+          <EmptyState
+            icon={Users}
+            title="No teammates invited yet"
+            description="Invite workspace admins, managers, editors, or viewers to collaborate across projects and studios."
+            actionLabel="Restore Populated Preview"
+            onAction={() => setViewMode('populated')}
+          />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">
+                Workspace Members ({teamMembers.length})
+              </CardTitle>
+              <CardDescription>
+                Search members, adjust roles, or preview invitations locally.
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-0 divide-y divide-slate-100 text-xs">
-              {invitations.map((inv) => (
-                <div key={inv.id} className="p-4 flex items-center justify-between">
-                  <div>
-                    <span className="font-semibold text-slate-800">{inv.email}</span>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
-                      Assigned Role: {inv.role.replace('WORKSPACE_', '')} • Expires:{' '}
-                      {new Date(inv.expiresAt).toLocaleDateString()}
-                    </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-xs text-rose-600 hover:text-rose-700"
-                    onClick={() => handleCancelInvite(inv.id)}
-                  >
-                    Revoke
-                  </Button>
-                </div>
-              ))}
+            <CardContent>
+              <DataTable
+                data={teamMembers}
+                columns={columns}
+                getRowKey={(row) => row.id}
+                searchable
+                searchPlaceholder="Search by member name or email..."
+                pageSize={10}
+              />
             </CardContent>
           </Card>
         )}
       </div>
+
+      {/* Invite Member Modal */}
+      <Modal
+        isOpen={inviteOpen}
+        onClose={() => {
+          setInviteOpen(false);
+          setInviteError(null);
+        }}
+        title="Invite Workspace Member (Preview)"
+        description="Adds an invited member row to local preview state. No invitation email is actually sent."
+      >
+        <form onSubmit={handleInvite} className="space-y-4">
+          {inviteError && (
+            <Notification variant="danger" title="Validation error">
+              {inviteError}
+            </Notification>
+          )}
+          <Input
+            label="Work Email"
+            type="email"
+            placeholder="teammate@company.example"
+            value={inviteEmail}
+            onChange={(e) => {
+              setInviteEmail(e.target.value);
+              if (inviteError) setInviteError(null);
+            }}
+            required
+          />
+          <Select
+            label="Workspace Role"
+            value={inviteRole}
+            onChange={(e) => setInviteRole(e.target.value as TeamMemberFixture['role'])}
+            options={ROLE_OPTIONS}
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setInviteOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary">
+              Add Preview Invite
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Role Change Modal */}
+      <Modal
+        isOpen={Boolean(roleEditMember)}
+        onClose={() => setRoleEditMember(null)}
+        title={`Update Role — ${roleEditMember?.name ?? ''}`}
+        description="Updates role in local preview memory only. Server-side RBAC enforcement runs in NestJS once integrated."
+      >
+        <div className="space-y-4">
+          <Select
+            label="Assign Role"
+            value={nextRole}
+            onChange={(e) => setNextRole(e.target.value as TeamMemberFixture['role'])}
+            options={ROLE_OPTIONS}
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setRoleEditMember(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (!roleEditMember) return;
+                updateMemberRolePreview(roleEditMember.id, nextRole);
+                setRoleEditMember(null);
+                toast({
+                  variant: 'success',
+                  title: 'Role updated in local preview',
+                });
+              }}
+            >
+              Save Role Preview
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Remove Member AlertDialog */}
+      <AlertDialog
+        isOpen={Boolean(removeTarget)}
+        onClose={() => setRemoveTarget(null)}
+        variant="danger"
+        title={`Remove ${removeTarget?.name ?? 'Member'} (Preview)?`}
+        description="This removes the member from the local preview directory only. No real workspace membership or session is revoked."
+        confirmLabel="Remove from Preview"
+        onConfirm={() => {
+          if (!removeTarget) return;
+          removeMemberPreview(removeTarget.id);
+          setRemoveTarget(null);
+          toast({
+            variant: 'info',
+            title: 'Member removed from local preview',
+          });
+        }}
+      />
     </CustomerShell>
   );
 }
-

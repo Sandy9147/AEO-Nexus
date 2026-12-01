@@ -1,10 +1,15 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { ThemeProvider, ThemeScript } from '@aeo-nexus/ui';
+import { SkipToContentLink, ThemeProvider, ThemeScript, ToastProvider } from '@aeo-nexus/ui';
+import { CustomerPreviewProvider } from '../context/customer-preview-context';
 
 export const metadata: Metadata = {
-  title: 'Customer Dashboard — AEO Nexus',
-  description: 'Manage workspaces, autonomous AI workflows, and customer operations.',
+  title: {
+    default: 'Customer Workspace — AEO Nexus',
+    template: '%s | AEO Nexus Workspace',
+  },
+  description:
+    'AEO Nexus Customer Portal: manage workspaces, projects, 28 AI studios, assets, knowledge base, workflows, and team settings.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -15,13 +20,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
       </head>
       <body className="min-h-screen bg-nexus-bg text-nexus-text antialiased">
         <ThemeProvider>
-          {children}
+          <ToastProvider>
+            <CustomerPreviewProvider>
+              <SkipToContentLink targetId="main-content" />
+              {children}
+            </CustomerPreviewProvider>
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>

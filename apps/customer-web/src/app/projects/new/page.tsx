@@ -1,164 +1,165 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import * as React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  ALL_STUDIOS,
+  Button,
+  Card,
+  Checkbox,
+  Input,
+  Notification,
+  Select,
+  Textarea,
+  buttonVariants,
+  useToast,
+} from '@aeo-nexus/ui';
 import { CustomerShell } from '../../../components/layout/customer-shell';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button } from '@aeo-nexus/ui';
-import { getApiClient } from '../../../lib/api';
+import { useCustomerPreview } from '../../../context/customer-preview-context';
+import type { ProjectStatus } from '../../../fixtures/customer-fixtures';
+
+const FEATURED_STUDIO_OPTIONS = ALL_STUDIOS.slice(0, 8);
 
 export default function NewProjectPage() {
   const router = useRouter();
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [status, setStatus] = useState<'PLANNING' | 'ACTIVE'>('PLANNING');
-  const [startDate, setStartDate] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { createProject } = useCustomerPreview();
+  const { toast } = useToast();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const [name, setName] = React.useState('');
+  const [summary, setSummary] = React.useState('');
+  const [status, setStatus] = React.useState<ProjectStatus>('PLANNING');
+  const [dueDate, setDueDate] = React.useState('2026-10-30');
+  const [tagsText, setTagsText] = React.useState('AEO, Launch');
+  const [selectedStudios, setSelectedStudios] = React.useState<string[]>(['ai-writing', 'seo-aeo']);
+  const [nameError, setNameError] = React.useState<string | undefined>();
+
+  const toggleStudio = (slug: string) => {
+    setSelectedStudios((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
+    );
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      setError('Project name is required');
+    if (name.trim().length < 2) {
+      setNameError('Please enter a project name (at least 2 characters).');
       return;
     }
-
-    try {
-      setLoading(true);
-      setError(null);
-      const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-      if (!workspaceId) {
-        throw new Error('No active workspace selected');
-      }
-
-      const client = getApiClient();
-      const project = await client.createProject(workspaceId, {
-        name: name.trim(),
-        description: description.trim() || undefined,
-        status,
-        startDate: startDate ? new Date(startDate).toISOString() : undefined,
-        dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
-      });
-
-      router.push(`/projects/${project.id}`);
-    } catch (err: any) {
-      setError(err.message || 'Failed to create project');
-      setLoading(false);
-    }
+    const tags = tagsText
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const created = createProject({
+      name: name.trim(),
+      summary: summary.trim() || 'Created in local frontend preview mode.',
+      status,
+      dueDate,
+      tags: tags.length > 0 ? tags : ['Preview'],
+      studioSlugs: selectedStudios,
+    });
+    toast({
+      title: 'Project created locally',
+      description: `Opening preview workspace for "${created.name}".`,
+      variant: 'success',
+    });
+    router.push(`/projects/${created.id}`);
   };
 
   return (
-    <CustomerShell>
-      <div className="p-6 md:p-8 max-w-3xl mx-auto space-y-6">
-        <div>
-          <Link href="/projects" className="text-xs font-semibold text-[#3563F6] hover:underline mb-2 inline-block">
-            ← Back to Projects
-          </Link>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900">Create New Project</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Define objectives, timelines, and manage campaign deliverables.
+    <CustomerShell
+      breadcrumbs={[
+        { label: 'Projects', href: '/projects' },
+        { label: 'Create Project' },
+      ]}
+    >
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-nexus-text">
+            Create New Project
+          </h1>
+          <p className="text-sm text-nexus-muted">
+            Configure a workspace project and associate relevant AI studios.
           </p>
         </div>
 
-        <Card className="border border-gray-200/80 shadow-xs rounded-2xl">
-          <CardHeader>
-            <CardTitle className="text-base font-bold text-gray-900">Project Details</CardTitle>
-            <CardDescription className="text-xs text-gray-500">
-              Fill in the primary parameters of this initiative.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {error && (
-              <div className="p-3 mb-4 bg-red-50 text-red-700 border border-red-200 rounded-xl text-sm">
-                {error}
-              </div>
-            )}
+        <Notification variant="info" title="Local Preview Creation">
+          Submitted projects are saved only in local frontend memory. Future API dependency:{' '}
+          <code className="font-mono text-xs">POST /workspaces/:workspaceId/projects</code>.
+        </Notification>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                  Project Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Q4 Growth Campaign, Website Relaunch"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#3563F6] focus:border-transparent"
-                />
-              </div>
+        <Card className="p-6 sm:p-8">
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            <Input
+              label="Project Name"
+              required
+              placeholder="e.g., Q4 Enterprise Content & AEO Audit"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError) setNameError(undefined);
+              }}
+              error={nameError}
+            />
 
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                  Description
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Summarize the core objective, scope, and expected outcome..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#3563F6] focus:border-transparent"
-                />
-              </div>
+            <Textarea
+              label="Project Summary"
+              rows={4}
+              placeholder="Describe deliverables, milestones, and target outcomes..."
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+            />
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                    Initial Status
-                  </label>
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value as any)}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#3563F6] focus:border-transparent bg-white"
-                  >
-                    <option value="PLANNING">Planning</option>
-                    <option value="ACTIVE">Active</option>
-                  </select>
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Select
+                label="Status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as ProjectStatus)}
+                options={[
+                  { value: 'PLANNING', label: 'Planning' },
+                  { value: 'ACTIVE', label: 'Active' },
+                  { value: 'REVIEW', label: 'In Review' },
+                ]}
+              />
+              <Input
+                label="Target Due Date"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
+              <Input
+                label="Tags (comma-separated)"
+                value={tagsText}
+                onChange={(e) => setTagsText(e.target.value)}
+              />
+            </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#3563F6] focus:border-transparent"
+            <fieldset className="space-y-2.5 pt-2 border-t border-nexus-border">
+              <legend className="text-sm font-medium text-nexus-text">
+                Associate AI Studios (Optional)
+              </legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {FEATURED_STUDIO_OPTIONS.map((studio) => (
+                  <Checkbox
+                    key={studio.slug}
+                    label={studio.name}
+                    description={studio.pillar}
+                    checked={selectedStudios.includes(studio.slug)}
+                    onChange={() => toggleStudio(studio.slug)}
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                    Due Date
-                  </label>
-                  <input
-                    type="date"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#3563F6] focus:border-transparent"
-                  />
-                </div>
+                ))}
               </div>
+            </fieldset>
 
-              <div className="pt-4 flex items-center justify-end gap-3 border-t border-gray-100">
-                <Link href="/projects">
-                  <Button type="button" variant="outline">
-                    Cancel
-                  </Button>
-                </Link>
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  className="bg-[#3563F6] hover:bg-blue-700 text-white font-medium"
-                >
-                  {loading ? 'Creating...' : 'Create Project'}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-nexus-border">
+              <Link href="/projects" className={buttonVariants({ variant: 'outline', size: 'md' })}>
+                Cancel
+              </Link>
+              <Button type="submit" variant="primary" size="md">
+                Create Preview Project
+              </Button>
+            </div>
+          </form>
         </Card>
       </div>
     </CustomerShell>

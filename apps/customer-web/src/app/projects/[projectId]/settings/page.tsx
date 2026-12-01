@@ -1,306 +1,168 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import {
+  AlertDialog,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Notification,
+  Select,
+  Textarea,
+  buttonVariants,
+  useToast,
+} from '@aeo-nexus/ui';
 import { CustomerShell } from '../../../../components/layout/customer-shell';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button } from '@aeo-nexus/ui';
-import { ProjectDetailDto, ProjectStatus } from '@aeo-nexus/contracts';
-import { getApiClient } from '../../../../lib/api';
+import { useCustomerPreview } from '../../../../context/customer-preview-context';
+import type { ProjectStatus } from '../../../../fixtures/customer-fixtures';
 
 export default function ProjectSettingsPage() {
   const params = useParams();
   const router = useRouter();
-  const projectId = params.projectId as string;
+  const projectId = typeof params?.projectId === 'string' ? params.projectId : '';
+  const { projects, updateProject, archiveProject } = useCustomerPreview();
+  const { toast } = useToast();
 
-  const [project, setProject] = useState<ProjectDetailDto | null>(null);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [status, setStatus] = useState<ProjectStatus>('PLANNING');
-  const [startDate, setStartDate] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const project = projects.find((p) => p.id === projectId);
+  const [name, setName] = React.useState(project?.name ?? '');
+  const [summary, setSummary] = React.useState(project?.summary ?? '');
+  const [status, setStatus] = React.useState<ProjectStatus>(project?.status ?? 'ACTIVE');
+  const [dueDate, setDueDate] = React.useState(project?.dueDate ?? '2026-10-30');
+  const [archiveOpen, setArchiveOpen] = React.useState(false);
 
-  useEffect(() => {
-    const loadProject = async () => {
-      try {
-        setLoading(true);
-        const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-        if (!workspaceId) return;
+  if (!project) {
+    return (
+      <CustomerShell breadcrumbs={[{ label: 'Projects', href: '/projects' }, { label: 'Settings' }]}>
+        <EmptyState
+          title="Project not found"
+          description="Return to Projects to select an active preview project."
+          actionLabel="Back to Projects"
+          onAction={() => router.push('/projects')}
+        />
+      </CustomerShell>
+    );
+  }
 
-        const client = getApiClient();
-        const p = await client.getProject(workspaceId, projectId);
-        setProject(p);
-        setName(p.name);
-        setDescription(p.description || '');
-        setStatus(p.status);
-        setStartDate(p.startDate ? p.startDate.split('T')[0] : '');
-        setDueDate(p.dueDate ? p.dueDate.split('T')[0] : '');
-      } catch (err: any) {
-        setError(err.message || 'Failed to load project');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (projectId) {
-      loadProject();
-    }
-  }, [projectId]);
-
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      setSaving(true);
-      setError(null);
-      setSuccess(null);
-      const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-      if (!workspaceId) return;
-
-      const client = getApiClient();
-      await client.updateProject(workspaceId, projectId, {
-        name: name.trim(),
-        description: description.trim() || null,
-        status,
-        startDate: startDate ? new Date(startDate).toISOString() : null,
-        dueDate: dueDate ? new Date(dueDate).toISOString() : null,
-      });
-
-      setSuccess('Project updated successfully.');
-    } catch (err: any) {
-      setError(err.message || 'Failed to update project');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleArchive = async () => {
-    if (!confirm('Archive this project? It will be marked inactive but preserved.')) return;
-    try {
-      const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-      if (!workspaceId) return;
-
-      const client = getApiClient();
-      await client.archiveProject(workspaceId, projectId);
-      router.push('/projects');
-    } catch (err: any) {
-      alert(err.message || 'Failed to archive project');
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!confirm('Are you sure you want to permanently delete this project? All associated tasks and comments will be deleted.')) return;
-    try {
-      const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-      if (!workspaceId) return;
-
-      const client = getApiClient();
-      await client.deleteProject(workspaceId, projectId);
-      router.push('/projects');
-    } catch (err: any) {
-      alert(err.message || 'Failed to delete project');
-    }
+    if (name.trim().length < 2) return;
+    updateProject(project.id, {
+      name: name.trim(),
+      summary: summary.trim(),
+      status,
+      dueDate,
+    });
+    toast({
+      title: 'Project settings updated locally',
+      description: 'Future API dependency: PATCH /workspaces/:workspaceId/projects/:id',
+      variant: 'success',
+    });
   };
 
   return (
-    <CustomerShell>
-      <div className="p-6 md:p-8 space-y-6 max-w-4xl mx-auto">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs font-semibold text-gray-500">
-          <Link href="/projects" className="text-[#3563F6] hover:underline">
-            Projects
+    <CustomerShell
+      breadcrumbs={[
+        { label: 'Projects', href: '/projects' },
+        { label: project.name, href: `/projects/${project.id}` },
+        { label: 'Settings' },
+      ]}
+    >
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-nexus-text">Project Settings</h1>
+            <p className="text-sm text-nexus-muted">
+              Update metadata or preview archive controls for {project.name}.
+            </p>
+          </div>
+          <Link
+            href={`/projects/${project.id}`}
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            Back to Project
           </Link>
-          <span>/</span>
-          <Link href={`/projects/${projectId}`} className="text-[#3563F6] hover:underline">
-            {project?.name || 'Project'}
-          </Link>
-          <span>/</span>
-          <span className="text-gray-900">Settings</span>
         </div>
 
-        {/* Subtabs & Header */}
-        <div className="space-y-4">
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900">
-            Project Settings
-          </h1>
+        <Notification variant="info" title="Local Preview Persistence">
+          Saving or archiving affects local frontend state only. Backend endpoints (
+          <code className="font-mono text-xs">PATCH /projects/:id</code>,{' '}
+          <code className="font-mono text-xs">POST /projects/:id/archive</code>) connect later.
+        </Notification>
 
-          <div className="flex items-center gap-2 border-b border-gray-200 text-sm font-semibold">
-            <Link
-              href={`/projects/${projectId}`}
-              className="pb-3 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700"
-            >
-              Overview
-            </Link>
-            <Link
-              href={`/projects/${projectId}/tasks`}
-              className="pb-3 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700"
-            >
-              Tasks & Deliverables
-            </Link>
-            <Link
-              href={`/projects/${projectId}/settings`}
-              className="pb-3 px-1 border-b-2 border-[#3563F6] text-[#3563F6]"
-            >
-              Settings
-            </Link>
+        <Card className="p-6">
+          <form onSubmit={handleSave} className="space-y-4">
+            <Input
+              label="Project Name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Textarea
+              label="Description"
+              rows={3}
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Select
+                label="Status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as ProjectStatus)}
+                options={[
+                  { value: 'PLANNING', label: 'Planning' },
+                  { value: 'ACTIVE', label: 'Active' },
+                  { value: 'REVIEW', label: 'In Review' },
+                  { value: 'COMPLETED', label: 'Completed' },
+                  { value: 'ARCHIVED', label: 'Archived' },
+                ]}
+              />
+              <Input
+                label="Due Date"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end pt-2">
+              <Button type="submit" variant="primary" size="md">
+                Save Local Preview
+              </Button>
+            </div>
+          </form>
+        </Card>
+
+        <Card className="p-6 border-nexus-danger/40 space-y-3">
+          <h2 className="text-base font-semibold text-nexus-danger-text">
+            Archive Project (Preview)
+          </h2>
+          <p className="text-sm text-nexus-muted">
+            Archiving moves this project out of active workspace lists in local preview state.
+          </p>
+          <div>
+            <Button type="button" variant="danger" size="sm" onClick={() => setArchiveOpen(true)}>
+              Archive Project Preview
+            </Button>
           </div>
-        </div>
-
-        {error && (
-          <div className="p-4 bg-red-50 text-red-700 border border-red-200 rounded-xl text-sm">
-            {error}
-          </div>
-        )}
-        {success && (
-          <div className="p-4 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-sm">
-            {success}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="h-64 bg-gray-100 rounded-2xl animate-pulse" />
-        ) : (
-          <div className="space-y-6">
-            {/* Edit Form */}
-            <Card className="border border-gray-200/80 rounded-2xl">
-              <CardHeader>
-                <CardTitle className="text-base font-bold text-gray-900">General Information</CardTitle>
-                <CardDescription className="text-xs text-gray-500">
-                  Update project metadata, scope, and target timelines.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSave} className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                      Project Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#3563F6] focus:outline-hidden"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                      Description
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#3563F6] focus:outline-hidden"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                        Status
-                      </label>
-                      <select
-                        value={status}
-                        onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white"
-                      >
-                        <option value="PLANNING">Planning</option>
-                        <option value="ACTIVE">Active</option>
-                        <option value="ON_HOLD">On Hold</option>
-                        <option value="COMPLETED">Completed</option>
-                        <option value="ARCHIVED">Archived</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                        Start Date
-                      </label>
-                      <input
-                        type="date"
-                        value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
-                        Due Date
-                      </label>
-                      <input
-                        type="date"
-                        value={dueDate}
-                        onChange={(e) => setDueDate(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-3 flex justify-end">
-                    <Button
-                      type="submit"
-                      disabled={saving}
-                      className="bg-[#3563F6] hover:bg-blue-700 text-white font-medium"
-                    >
-                      {saving ? 'Saving...' : 'Save Changes'}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-
-            {/* Danger Zone */}
-            <Card className="border border-red-200 bg-red-50/20 rounded-2xl">
-              <CardHeader>
-                <CardTitle className="text-base font-bold text-red-900">Danger Zone</CardTitle>
-                <CardDescription className="text-xs text-red-700">
-                  Actions that affect project accessibility and records.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-white border border-red-100 rounded-xl">
-                  <div>
-                    <h4 className="text-sm font-bold text-gray-900">Archive Project</h4>
-                    <p className="text-xs text-gray-500">
-                      Hide this project from default lists while preserving history.
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleArchive}
-                    className="border-gray-300 text-gray-700 whitespace-nowrap"
-                  >
-                    Archive Project
-                  </Button>
-                </div>
-
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-white border border-red-200 rounded-xl">
-                  <div>
-                    <h4 className="text-sm font-bold text-red-900">Delete Project</h4>
-                    <p className="text-xs text-red-600">
-                      Permanently delete this project and all its tasks and comments.
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={handleDelete}
-                    className="bg-red-600 hover:bg-red-700 text-white whitespace-nowrap"
-                  >
-                    Delete Permanently
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+        </Card>
       </div>
+
+      <AlertDialog
+        isOpen={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+        onConfirm={() => {
+          archiveProject(project.id);
+          setArchiveOpen(false);
+          toast({ title: 'Project archived in local preview', variant: 'info' });
+          router.push('/projects');
+        }}
+        title="Confirm archive preview?"
+        description="This action updates local frontend preview state only and does not invoke a backend archive API."
+        confirmLabel="Archive Preview"
+        variant="danger"
+      />
     </CustomerShell>
   );
 }

@@ -1,256 +1,340 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
+import {
+  Activity,
+  ArrowUpRight,
+  Bell,
+  Check,
+  CheckCheck,
+  CreditCard,
+  FolderKanban,
+  ShieldCheck,
+  Sparkles,
+  Workflow as WorkflowIcon,
+} from 'lucide-react';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  EmptyState,
+  Notification,
+  SkeletonCard,
+  Tabs,
+  buttonVariants,
+  useToast,
+} from '@aeo-nexus/ui';
 import { CustomerShell } from '../../components/layout/customer-shell';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge } from '@aeo-nexus/ui';
-import { NotificationDto, ActivityEventDto, NotificationType } from '@aeo-nexus/contracts';
-import { getApiClient } from '../../lib/api';
+import { PreviewStateBar } from '../../components/common/preview-state-bar';
+import { useCustomerPreview } from '../../context/customer-preview-context';
+import { NotificationCategory } from '../../fixtures/customer-fixtures';
+
+const CATEGORY_META: Record<
+  NotificationCategory,
+  {
+    label: string;
+    variant: 'primary' | 'accent' | 'warning' | 'success' | 'outline';
+    icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  studio: { label: 'Studios', variant: 'primary', icon: Sparkles },
+  project: { label: 'Projects', variant: 'accent', icon: FolderKanban },
+  workflow: { label: 'Workflows', variant: 'warning', icon: WorkflowIcon },
+  governance: { label: 'Governance', variant: 'success', icon: ShieldCheck },
+  billing: { label: 'Billing', variant: 'outline', icon: CreditCard },
+};
+
+type CategoryFilter = 'all' | 'unread' | NotificationCategory;
 
 export default function NotificationsPage() {
-  const [activeTab, setActiveTab] = useState<'notifications' | 'activity'>('notifications');
-  const [notifications, setNotifications] = useState<NotificationDto[]>([]);
-  const [activityEvents, setActivityEvents] = useState<ActivityEventDto[]>([]);
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+  const {
+    notifications,
+    unreadCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    activityFeed,
+    viewMode,
+    setViewMode,
+  } = useCustomerPreview();
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-      if (!workspaceId) return;
+  const [activeTab, setActiveTab] = React.useState('notifications');
+  const [filter, setFilter] = React.useState<CategoryFilter>('all');
 
-      const client = getApiClient();
-      if (activeTab === 'notifications') {
-        const notifs = await client.getNotifications(workspaceId, unreadOnly);
-        setNotifications(notifs);
-      } else {
-        const events = await client.getActivityFeed(workspaceId, 30);
-        setActivityEvents(events);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load notifications or activity');
-    } finally {
-      setLoading(false);
-    }
+  const filteredNotifications = React.useMemo(() => {
+    return notifications.filter((item) => {
+      if (filter === 'all') return true;
+      if (filter === 'unread') return !item.read;
+      return item.category === filter;
+    });
+  }, [notifications, filter]);
+
+  const filteredActivity = React.useMemo(() => {
+    if (filter === 'all' || filter === 'unread') return activityFeed;
+    return activityFeed.filter((entry) => entry.category === filter);
+  }, [activityFeed, filter]);
+
+  const handleMarkAll = () => {
+    markAllNotificationsRead();
+    toast({
+      variant: 'success',
+      title: 'All notifications marked read',
+      description: 'Updated in local preview state.',
+    });
   };
 
-  useEffect(() => {
-    loadData();
-  }, [activeTab, unreadOnly]);
+  const filterBar = (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter notifications by category">
+      {(
+        [
+          { value: 'all', label: 'All' },
+          { value: 'unread', label: `Unread (${unreadCount})` },
+          { value: 'studio', label: 'Studios' },
+          { value: 'project', label: 'Projects' },
+          { value: 'workflow', label: 'Workflows' },
+          { value: 'governance', label: 'Governance' },
+          { value: 'billing', label: 'Billing' },
+        ] as Array<{ value: CategoryFilter; label: string }>
+      ).map((pill) => {
+        const active = filter === pill.value;
+        return (
+          <button
+            key={pill.value}
+            type="button"
+            onClick={() => setFilter(pill.value)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary ${
+              active
+                ? 'bg-nexus-primary text-white border-nexus-primary'
+                : 'bg-nexus-surface text-nexus-text-secondary border-nexus-border hover:bg-nexus-surface-hover'
+            }`}
+          >
+            {pill.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 
-  const handleMarkAsRead = async (id: string) => {
-    try {
-      const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-      if (!workspaceId) return;
+  const notificationsContent = (
+    <div className="space-y-4">
+      {filterBar}
 
-      const client = getApiClient();
-      const updated = await client.markNotificationRead(workspaceId, id);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
-      );
-    } catch (err: any) {
-      alert(err.message || 'Failed to mark notification as read');
-    }
-  };
+      {filteredNotifications.length === 0 ? (
+        <EmptyState
+          icon={Bell}
+          title={filter === 'unread' ? 'You are all caught up' : 'No matching notifications'}
+          description="Try switching category filters or explore workspace studios to see preview activity."
+          actionLabel="Show All Notifications"
+          onAction={() => setFilter('all')}
+        />
+      ) : (
+        <div className="space-y-3">
+          {filteredNotifications.map((item) => {
+            const meta = CATEGORY_META[item.category];
+            const Icon = meta.icon;
+            return (
+              <Card
+                key={item.id}
+                className={
+                  item.read
+                    ? 'border-nexus-border bg-nexus-surface'
+                    : 'border-nexus-primary/40 bg-nexus-surface ring-1 ring-nexus-primary/10'
+                }
+              >
+                <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        item.read
+                          ? 'bg-nexus-bg text-nexus-muted'
+                          : 'bg-nexus-light-teal text-nexus-primary'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!item.read && (
+                          <span
+                            className="w-2 h-2 rounded-full bg-nexus-primary shrink-0"
+                            aria-label="Unread"
+                          />
+                        )}
+                        <h2 className="text-sm font-semibold text-nexus-text">{item.title}</h2>
+                        <Badge variant={meta.variant} size="sm">
+                          {meta.label}
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-nexus-muted leading-relaxed">
+                        {item.description}
+                      </p>
+                      <p className="text-xs text-nexus-muted">{item.timestamp}</p>
+                    </div>
+                  </div>
 
-  const handleMarkAllAsRead = async () => {
-    try {
-      const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-      if (!workspaceId) return;
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => markNotificationRead(item.id, !item.read)}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      {item.read ? 'Mark Unread' : 'Mark Read'}
+                    </Button>
+                    <Link
+                      href={item.href}
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    >
+                      Open <ArrowUpRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 
-      const client = getApiClient();
-      await client.markAllNotificationsRead(workspaceId);
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    } catch (err: any) {
-      alert(err.message || 'Failed to mark all as read');
-    }
-  };
+  const activityContent = (
+    <div className="space-y-4">
+      {filterBar}
 
-  const getNotificationIcon = (type: NotificationType) => {
-    switch (type) {
-      case 'PROJECT_INVITE':
-        return '📁';
-      case 'TASK_ASSIGNED':
-        return '🎯';
-      case 'TASK_STATUS_CHANGED':
-        return '🔄';
-      case 'COMMENT_ADDED':
-        return '💬';
-      case 'ASSET_UPLOADED':
-        return '📄';
-      case 'DOCUMENT_PUBLISHED':
-        return '📚';
-      case 'SYSTEM_ALERT':
-      default:
-        return '🔔';
-    }
-  };
+      {filteredActivity.length === 0 ? (
+        <EmptyState
+          icon={Activity}
+          title="No activity items for this category"
+          description="Clear your category filter to view the complete sample workspace timeline."
+          actionLabel="Show All Activity"
+          onAction={() => setFilter('all')}
+        />
+      ) : (
+        <Card>
+          <CardContent className="p-0 divide-y divide-nexus-border">
+            {filteredActivity.map((entry) => {
+              const meta = CATEGORY_META[entry.category];
+              const Icon = meta.icon;
+              return (
+                <div
+                  key={entry.id}
+                  className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div
+                      className="w-9 h-9 rounded-lg bg-nexus-bg border border-nexus-border flex items-center justify-center text-nexus-primary shrink-0"
+                      aria-hidden="true"
+                    >
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm text-nexus-text">
+                        <span className="font-semibold">{entry.actor}</span>{' '}
+                        <span className="text-nexus-muted">{entry.action}</span>{' '}
+                        <span className="font-medium text-nexus-text">{entry.target}</span>
+                      </p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Badge variant={meta.variant} size="sm">
+                          {meta.label}
+                        </Badge>
+                        <span className="text-xs text-nexus-muted">{entry.timestamp}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <Link
+                    href={entry.href}
+                    className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                  >
+                    View <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
 
   return (
-    <CustomerShell>
-      <div className="p-6 md:p-8 space-y-6 max-w-4xl mx-auto">
-        {/* Header */}
+    <CustomerShell breadcrumbs={[{ label: 'Notifications & Activity' }]}>
+      <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900">
-              Notification Center
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-nexus-text">
+              Notifications &amp; Activity
             </h1>
-            <p className="text-sm text-gray-500 mt-1">
-              Stay informed on task updates, assignments, discussions, and team activity.
+            <p className="text-sm text-nexus-muted">
+              Review approval checkpoints, studio updates, governance events, and workspace timeline
+              history.
             </p>
           </div>
-          {activeTab === 'notifications' && notifications.some((n) => !n.isRead) && (
+          <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={handleMarkAllAsRead}
-              className="text-xs font-semibold"
+              disabled={unreadCount === 0 || viewMode !== 'populated'}
+              onClick={handleMarkAll}
             >
-              Mark all as read
+              <CheckCheck className="w-4 h-4" /> Mark All Read
             </Button>
-          )}
+            <Link href="/settings" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+              Notification Preferences
+            </Link>
+          </div>
         </div>
 
-        {/* Tab switchers */}
-        <div className="flex items-center justify-between border-b border-gray-200">
-          <div className="flex items-center gap-4 text-sm font-semibold">
-            <button
-              onClick={() => setActiveTab('notifications')}
-              className={`pb-3 px-1 border-b-2 transition-colors ${
-                activeTab === 'notifications'
-                  ? 'border-[#3563F6] text-[#3563F6]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              Notifications
-            </button>
-            <button
-              onClick={() => setActiveTab('activity')}
-              className={`pb-3 px-1 border-b-2 transition-colors ${
-                activeTab === 'activity'
-                  ? 'border-[#3563F6] text-[#3563F6]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              Workspace Activity Feed
-            </button>
-          </div>
+        <PreviewStateBar label="Notifications view" />
 
-          {activeTab === 'notifications' && (
-            <label className="flex items-center gap-2 text-xs text-gray-600 font-medium pb-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={unreadOnly}
-                onChange={(e) => setUnreadOnly(e.target.checked)}
-                className="rounded-sm border-gray-300 text-[#3563F6] focus:ring-[#3563F6]"
-              />
-              Unread only
-            </label>
-          )}
-        </div>
+        <Notification variant="info" title="Sample Notification & Activity Feed">
+          Items shown below are local preview fixtures. Real-time workspace notifications will
+          connect to <code className="font-mono text-xs">GET /notifications</code> and{' '}
+          <code className="font-mono text-xs">PATCH /notifications/:id/read</code> after backend
+          integration.
+        </Notification>
 
-        {error && (
-          <div className="p-4 bg-red-50 text-red-700 border border-red-200 rounded-xl text-sm">
-            {error}
-          </div>
-        )}
-
-        {/* Main Content */}
-        {loading ? (
+        {viewMode === 'loading' ? (
           <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-16 bg-gray-100 rounded-2xl animate-pulse" />
-            ))}
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
           </div>
-        ) : activeTab === 'notifications' ? (
-          notifications.length === 0 ? (
-            <div className="text-center py-16 bg-white border border-gray-100 rounded-2xl p-8 shadow-xs">
-              <div className="w-14 h-14 mx-auto bg-blue-50 text-[#3563F6] rounded-full flex items-center justify-center text-2xl mb-3">
-                🔔
-              </div>
-              <h3 className="text-base font-bold text-gray-900">All caught up!</h3>
-              <p className="text-xs text-gray-400 mt-1">
-                {unreadOnly ? 'No unread notifications.' : 'You have no notifications yet.'}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {notifications.map((n) => (
-                <div
-                  key={n.id}
-                  className={`p-4 rounded-2xl border transition-all flex items-start justify-between gap-3 ${
-                    n.isRead
-                      ? 'bg-white border-gray-100 text-gray-600'
-                      : 'bg-blue-50/30 border-blue-100 shadow-2xs'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="text-xl mt-0.5">{getNotificationIcon(n.type)}</span>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-bold text-gray-900">{n.title}</h4>
-                        {!n.isRead && (
-                          <span className="w-2 h-2 rounded-full bg-[#3563F6]" title="Unread" />
-                        )}
-                      </div>
-                      <p className="text-xs text-gray-600 mt-0.5">{n.message}</p>
-                      <span className="text-[10px] text-gray-400 mt-1 block">
-                        {new Date(n.createdAt).toLocaleDateString()} {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-                  </div>
-
-                  {!n.isRead && (
-                    <button
-                      onClick={() => handleMarkAsRead(n.id)}
-                      className="text-xs text-[#3563F6] hover:underline font-semibold whitespace-nowrap"
-                    >
-                      Mark read
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )
+        ) : viewMode === 'error' ? (
+          <Notification variant="danger" title="Simulated notification feed error">
+            Preview of the recoverable error state displayed when workspace notifications cannot be
+            retrieved.
+          </Notification>
+        ) : viewMode === 'empty' ? (
+          <EmptyState
+            icon={Bell}
+            title="No notifications or activity yet"
+            description="Workflow approvals, team mentions, and studio milestones will appear here once activity starts."
+            actionLabel="Restore Populated Preview"
+            onAction={() => setViewMode('populated')}
+          />
         ) : (
-          /* Activity Feed */
-          activityEvents.length === 0 ? (
-            <div className="text-center py-16 bg-white border border-gray-100 rounded-2xl p-8 shadow-xs">
-              <h3 className="text-base font-bold text-gray-900">No activity yet</h3>
-              <p className="text-xs text-gray-400 mt-1">
-                Actions taken in this workspace will appear here chronologically.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {activityEvents.map((evt) => (
-                <div
-                  key={evt.id}
-                  className="p-3 bg-white border border-gray-100 rounded-2xl flex items-center justify-between text-xs"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-gray-100 font-bold text-gray-700 flex items-center justify-center text-xs">
-                      {evt.actor.firstName.charAt(0)}
-                    </div>
-                    <div>
-                      <span className="font-bold text-gray-900">
-                        {evt.actor.firstName} {evt.actor.lastName}
-                      </span>{' '}
-                      <span className="text-gray-500 font-medium">
-                        {evt.action} {evt.entityType.replace('_', ' ')}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="text-[11px] text-gray-400">
-                    {new Date(evt.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )
+          <Tabs
+            ariaLabel="Notifications and activity views"
+            value={activeTab}
+            onValueChange={setActiveTab}
+            items={[
+              {
+                value: 'notifications',
+                label: 'Notifications',
+                badge: unreadCount > 0 ? unreadCount : undefined,
+                content: notificationsContent,
+              },
+              {
+                value: 'activity',
+                label: 'Activity Feed',
+                badge: activityFeed.length,
+                content: activityContent,
+              },
+            ]}
+          />
         )}
       </div>
     </CustomerShell>

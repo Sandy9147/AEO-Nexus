@@ -1,61 +1,112 @@
 'use client';
 
-import React from 'react';
+import * as React from 'react';
 import Link from 'next/link';
+import { Check } from 'lucide-react';
+import { Badge, BrandLogo, Notification, ThemeToggle, buttonVariants } from '@aeo-nexus/ui';
 
-interface OnboardingNavProps {
-  currentStep: 'business' | 'goals' | 'brand' | 'complete';
-}
+export type OnboardingStepKey = 'welcome' | 'business' | 'goals' | 'brand' | 'complete';
 
-const STEPS = [
-  { id: 'business', label: '1. Business Context', href: '/onboarding/business' },
-  { id: 'goals', label: '2. Strategic Goals', href: '/onboarding/goals' },
-  { id: 'brand', label: '3. Brand Identity', href: '/onboarding/brand' },
-  { id: 'complete', label: '4. Workspace Ready', href: '/onboarding/complete' },
+const STEPS: Array<{ key: OnboardingStepKey; label: string; href: string }> = [
+  { key: 'welcome', label: 'Overview', href: '/onboarding' },
+  { key: 'business', label: 'Business Profile', href: '/onboarding/business' },
+  { key: 'goals', label: 'Workspace Goals', href: '/onboarding/goals' },
+  { key: 'brand', label: 'Brand Identity', href: '/onboarding/brand' },
+  { key: 'complete', label: 'Ready', href: '/onboarding/complete' },
 ];
 
-export function OnboardingNav({ currentStep }: OnboardingNavProps) {
-  const currentIndex = STEPS.findIndex((s) => s.id === currentStep);
+export interface OnboardingShellProps {
+  currentStep: OnboardingStepKey;
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+}
+
+export function OnboardingShell({
+  currentStep,
+  title,
+  subtitle,
+  children,
+}: OnboardingShellProps) {
+  const activeIdx = STEPS.findIndex((s) => s.key === currentStep);
 
   return (
-    <div className="mb-8">
-      <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-        <Link href="/dashboard" className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-gradient-to-tr from-[#3563F6] to-[#6554E8] flex items-center justify-center text-white font-bold text-xs">
-            N
+    <div className="min-h-screen flex flex-col bg-nexus-bg text-nexus-text">
+      <header className="h-16 border-b border-nexus-border bg-nexus-surface/95">
+        <div className="max-w-4xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+          <Link
+            href="/dashboard"
+            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+          >
+            <BrandLogo subtitle="Workspace Onboarding" size="sm" />
+          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link href="/dashboard" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              Skip to Dashboard
+            </Link>
           </div>
-          <span className="font-bold text-slate-900 text-sm">AEO Nexus Onboarding</span>
-        </Link>
-        <Link href="/dashboard" className="text-xs text-slate-500 hover:text-slate-800">
-          Save & Exit to Dashboard
-        </Link>
-      </div>
+        </div>
+      </header>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
-        {STEPS.map((s, idx) => {
-          const isDone = idx < currentIndex || currentStep === 'complete';
-          const isCurrent = s.id === currentStep;
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6 outline-none"
+      >
+        {/* Stepper */}
+        <nav aria-label="Onboarding steps">
+          <ol className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {STEPS.map((step, idx) => {
+              const isCompleted = idx < activeIdx;
+              const isCurrent = idx === activeIdx;
+              return (
+                <li key={step.key}>
+                  <Link
+                    href={step.href}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary ${
+                      isCurrent
+                        ? 'border-nexus-primary bg-nexus-light-teal text-nexus-primary'
+                        : isCompleted
+                          ? 'border-nexus-border bg-nexus-surface text-nexus-text hover:bg-nexus-surface-hover'
+                          : 'border-nexus-border bg-nexus-bg text-nexus-muted hover:bg-nexus-surface'
+                    }`}
+                  >
+                    <span
+                      className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 ${
+                        isCurrent
+                          ? 'bg-nexus-primary text-white'
+                          : isCompleted
+                            ? 'bg-nexus-success text-white'
+                            : 'bg-nexus-border text-nexus-muted'
+                      }`}
+                    >
+                      {isCompleted ? <Check className="w-3 h-3" aria-hidden="true" /> : idx + 1}
+                    </span>
+                    <span className="truncate">{step.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
 
-          return (
-            <div
-              key={s.id}
-              className={`p-2.5 rounded-xl border text-xs font-medium transition ${
-                isCurrent
-                  ? 'border-[#3563F6] bg-[#EAF0FF]/80 text-[#3563F6] font-semibold'
-                  : isDone
-                  ? 'border-emerald-200 bg-emerald-50/50 text-emerald-800'
-                  : 'border-slate-200 bg-white text-slate-400'
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs">{isDone ? '✓' : idx + 1}</span>
-                <span className="truncate">{s.label}</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+        <div className="space-y-2">
+          <Badge variant="primary" size="sm">
+            Step {activeIdx + 1} of {STEPS.length} • Frontend Preview
+          </Badge>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-nexus-text">{title}</h1>
+          <p className="text-sm text-nexus-muted leading-relaxed">{subtitle}</p>
+        </div>
+
+        <Notification variant="info" title="Local Onboarding Preview">
+          Selections update your local preview workspace state immediately. Production persistence
+          will connect to <code className="font-mono text-xs">PATCH /workspaces/:id/onboarding</code>.
+        </Notification>
+
+        {children}
+      </main>
     </div>
   );
 }
-

@@ -1,134 +1,141 @@
 'use client';
 
-import React, { useState } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { Button, Input, Card, CardHeader, CardContent, CardFooter } from '@aeo-nexus/ui';
+import { ArrowRight, CheckCircle2, Lock, Mail } from 'lucide-react';
+import {
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  Input,
+  Notification,
+  buttonVariants,
+} from '@aeo-nexus/ui';
+import { AuthPreviewShell } from '../../components/auth/auth-preview-shell';
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [rememberMe, setRememberMe] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [validated, setValidated] = React.useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setLoading(true);
-
-    try {
-      const res = await fetch('http://localhost:4000/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const json = await res.json();
-
-      if (!res.ok || json.success === false) {
-        throw new Error(json?.error?.message || json?.message || 'Invalid email or password');
-      }
-
-      // Store access token in memory / sessionStorage
-      if (json.data?.tokens?.accessToken) {
-        sessionStorage.setItem('accessToken', json.data.tokens.accessToken);
-        sessionStorage.setItem('user', JSON.stringify(json.data.user));
-      }
-
-      if (json.data?.activeWorkspaces && json.data.activeWorkspaces.length > 0) {
-        router.push('/workspaces');
-      } else {
-        router.push('/onboarding');
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Login failed. Please try again.');
-    } finally {
-      setLoading(false);
+    const cleaned = email.trim();
+    if (!cleaned || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setError('Please enter a valid work email address.');
+      return;
     }
+    if (password.length < 8) {
+      setError('Please enter a password with at least 8 characters.');
+      return;
+    }
+    setError(null);
+    setValidated(true);
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-md">
-        {/* Brand Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#3563F6] text-white font-bold text-xl mb-3 shadow-md">
-            AN
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Sign in to AEO Nexus</h1>
-          <p className="text-sm text-slate-500 mt-1">Customer Business Operating System</p>
-        </div>
-
-        <Card className="border border-slate-200/80 shadow-sm bg-white">
-          <CardHeader className="pb-4">
-            <h2 className="text-lg font-semibold text-slate-900">Welcome back</h2>
-            <p className="text-xs text-slate-500">Enter your credentials to access your workspaces</p>
-          </CardHeader>
-
-          <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-4">
+    <AuthPreviewShell
+      title="Sign in to AEO Nexus"
+      subtitle="Access your workspaces, 28 AI studios, projects, and governance controls."
+      endpointNote="POST /auth/login"
+    >
+      <Card>
+        <CardContent className="p-6">
+          {validated ? (
+            <div className="space-y-4">
+              <Notification
+                variant="success"
+                title="Client-side validation passed (No live sign-in)"
+              >
+                Your credentials were validated locally and were <strong>not</strong> sent to any
+                server. No authentication cookie or token was created. Real sign-in activates once{' '}
+                <code className="font-mono text-xs">POST /auth/login</code> is integrated.
+              </Notification>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Link
+                  href="/workspaces"
+                  className={buttonVariants({ variant: 'primary', className: 'flex-1' })}
+                >
+                  Preview Workspace Picker <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Button variant="outline" onClick={() => setValidated(false)}>
+                  Edit Form
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               {error && (
-                <div className="p-3 text-xs rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">
+                <Notification variant="danger" title="Check your inputs">
                   {error}
-                </div>
+                </Notification>
               )}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5" htmlFor="email">
-                  Email Address
-                </label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="name@company.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="w-full"
-                />
-              </div>
+              <Input
+                label="Work Email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@company.example"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError(null);
+                }}
+                leftIcon={<Mail className="w-4 h-4" />}
+                required
+              />
 
-              <div>
-                <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-xs font-semibold text-slate-700" htmlFor="password">
-                    Password
-                  </label>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-nexus-text">Password</span>
                   <Link
                     href="/forgot-password"
-                    className="text-xs text-[#3563F6] hover:text-[#284ecc] font-medium"
+                    className="text-xs font-medium text-nexus-primary hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
                   >
                     Forgot password?
                   </Link>
                 </div>
                 <Input
-                  id="password"
                   type="password"
-                  placeholder="••••••••"
+                  aria-label="Password"
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  leftIcon={<Lock className="w-4 h-4" />}
                   required
-                  className="w-full"
                 />
               </div>
-            </CardContent>
 
-            <CardFooter className="flex flex-col gap-3 pt-2">
-              <Button type="submit" disabled={loading} className="w-full bg-[#3563F6] hover:bg-[#284ecc] text-white">
-                {loading ? 'Signing in...' : 'Sign In'}
+              <Checkbox
+                label="Keep this browser recognized (UI preview only)"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
+
+              <Button type="submit" variant="primary" className="w-full">
+                Validate Sign-In Preview <CheckCircle2 className="w-4 h-4" />
               </Button>
+            </form>
+          )}
 
-              <div className="text-center text-xs text-slate-500 mt-2">
-                Don&apos;t have an account?{' '}
-                <Link href="/register" className="text-[#3563F6] hover:underline font-semibold">
-                  Create one now
-                </Link>
-              </div>
-            </CardFooter>
-          </form>
-        </Card>
-      </div>
-    </div>
+          <div className="mt-5 pt-4 border-t border-nexus-border flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-nexus-muted">
+            <span>New to AEO Nexus?</span>
+            <Link
+              href="/register"
+              className="font-medium text-nexus-primary hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+            >
+              Preview Account Registration
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+    </AuthPreviewShell>
   );
 }
-

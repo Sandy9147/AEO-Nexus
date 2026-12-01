@@ -1,631 +1,533 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { CustomerShell } from '../../components/layout/customer-shell';
+import * as React from 'react';
 import {
+  Bell,
+  KeyRound,
+  Laptop,
+  Palette,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+} from 'lucide-react';
+import {
+  AlertDialog,
+  Badge,
+  Button,
   Card,
+  CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
-  Button,
-  Badge,
   Input,
+  Modal,
+  Notification,
+  Switch,
+  Tabs,
+  ThemeToggle,
+  useToast,
 } from '@aeo-nexus/ui';
-import { SessionInfo } from '@aeo-nexus/contracts';
-
-function SettingsContent() {
-  const searchParams = useSearchParams();
-  const initialTab = searchParams.get('tab') || 'business';
-
-  const [activeTab, setActiveTab] = useState(initialTab);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // Profile / Account
-  const [userEmail, setUserEmail] = useState('');
-  const [userName, setUserName] = useState('');
-
-  // Business Profile
-  const [businessName, setBusinessName] = useState('');
-  const [website, setWebsite] = useState('');
-  const [industry, setIndustry] = useState('');
-  const [country, setCountry] = useState('');
-  const [businessSize, setBusinessSize] = useState('');
-  const [description, setDescription] = useState('');
-
-  // Brand Profile
-  const [primaryColor, setPrimaryColor] = useState('#3563F6');
-  const [secondaryColor, setSecondaryColor] = useState('#6554E8');
-  const [brandVoice, setBrandVoice] = useState('');
-  const [logoUrl, setLogoUrl] = useState('');
-
-  // Preferences
-  const [timezone, setTimezone] = useState('UTC');
-  const [currency, setCurrency] = useState('USD');
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [weeklyDigest, setWeeklyDigest] = useState(true);
-
-  // Security Sessions
-  const [sessions, setSessions] = useState<SessionInfo[]>([]);
-
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-  useEffect(() => {
-    const tabParam = searchParams.get('tab');
-    if (tabParam) setActiveTab(tabParam);
-  }, [searchParams]);
-
-  useEffect(() => {
-    const token = localStorage.getItem('aeo_access_token');
-    const wsId = localStorage.getItem('aeo_active_workspace_id');
-    const userStr = localStorage.getItem('aeo_user');
-
-    if (userStr) {
-      try {
-        const u = JSON.parse(userStr);
-        setUserEmail(u.email || '');
-        setUserName(`${u.firstName || ''} ${u.lastName || ''}`.trim());
-      } catch {
-        // Ignore
-      }
-    }
-
-    if (!token || !wsId) {
-      setLoading(false);
-      return;
-    }
-
-    const loadSettings = async () => {
-      try {
-        setLoading(true);
-
-        // Fetch Business, Brand, Preferences, and Sessions in parallel
-        const [bizRes, brandRes, prefRes, sessRes] = await Promise.all([
-          fetch(`${API_BASE}/workspaces/${wsId}/business-profile`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          fetch(`${API_BASE}/workspaces/${wsId}/brand-profile`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          fetch(`${API_BASE}/workspaces/${wsId}/preferences`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          fetch(`${API_BASE}/auth/sessions`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-        ]);
-
-        const [bizJson, brandJson, prefJson, sessJson] = await Promise.all([
-          bizRes.json(),
-          brandRes.json(),
-          prefRes.json(),
-          sessRes.json(),
-        ]);
-
-        if (bizRes.ok && bizJson.data) {
-          setBusinessName(bizJson.data.businessName || '');
-          setWebsite(bizJson.data.website || '');
-          setIndustry(bizJson.data.industry || '');
-          setCountry(bizJson.data.country || '');
-          setBusinessSize(bizJson.data.businessSize || '');
-          setDescription(bizJson.data.description || '');
-        }
-
-        if (brandRes.ok && brandJson.data) {
-          if (brandJson.data.primaryColor) setPrimaryColor(brandJson.data.primaryColor);
-          if (brandJson.data.secondaryColor) setSecondaryColor(brandJson.data.secondaryColor);
-          if (brandJson.data.brandVoice) setBrandVoice(brandJson.data.brandVoice);
-          if (brandJson.data.logoUrl) setLogoUrl(brandJson.data.logoUrl);
-        }
-
-        if (prefRes.ok && prefJson.data) {
-          setTimezone(prefJson.data.timezone || 'UTC');
-          setCurrency(prefJson.data.currency || 'USD');
-          setEmailNotifications(prefJson.data.emailNotifications ?? true);
-          setWeeklyDigest(prefJson.data.weeklyDigest ?? true);
-        }
-
-        if (sessRes.ok && sessJson.data) {
-          setSessions(sessJson.data);
-        }
-      } catch {
-        // Non-blocking
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadSettings();
-  }, [API_BASE]);
-
-  const handleSaveBusiness = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatusMsg(null);
-    const token = localStorage.getItem('aeo_access_token');
-    const wsId = localStorage.getItem('aeo_active_workspace_id');
-    if (!token || !wsId) return;
-
-    try {
-      setSaving(true);
-      const res = await fetch(`${API_BASE}/workspaces/${wsId}/business-profile`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          businessName,
-          website: website || null,
-          industry,
-          country,
-          businessSize,
-          description: description || null,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok || json.success === false) {
-        throw new Error(json.error?.message || 'Failed to update business profile');
-      }
-      setStatusMsg({ type: 'success', text: 'Business profile successfully saved' });
-    } catch (err: any) {
-      setStatusMsg({ type: 'error', text: err.message });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSaveBrand = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatusMsg(null);
-    const token = localStorage.getItem('aeo_access_token');
-    const wsId = localStorage.getItem('aeo_active_workspace_id');
-    if (!token || !wsId) return;
-
-    try {
-      setSaving(true);
-      const res = await fetch(`${API_BASE}/workspaces/${wsId}/brand-profile`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          primaryColor,
-          secondaryColor,
-          brandVoice,
-          logoUrl: logoUrl || null,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok || json.success === false) {
-        throw new Error(json.error?.message || 'Failed to update brand kit');
-      }
-      setStatusMsg({ type: 'success', text: 'Brand kit tokens successfully saved' });
-    } catch (err: any) {
-      setStatusMsg({ type: 'error', text: err.message });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSavePreferences = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatusMsg(null);
-    const token = localStorage.getItem('aeo_access_token');
-    const wsId = localStorage.getItem('aeo_active_workspace_id');
-    if (!token || !wsId) return;
-
-    try {
-      setSaving(true);
-      const res = await fetch(`${API_BASE}/workspaces/${wsId}/preferences`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          timezone,
-          currency,
-          emailNotifications,
-          weeklyDigest,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok || json.success === false) {
-        throw new Error(json.error?.message || 'Failed to save preferences');
-      }
-      setStatusMsg({ type: 'success', text: 'Workspace preferences updated' });
-    } catch (err: any) {
-      setStatusMsg({ type: 'error', text: err.message });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleRevokeSession = async (sessionId: string) => {
-    const token = localStorage.getItem('aeo_access_token');
-    if (!token) return;
-
-    try {
-      const res = await fetch(`${API_BASE}/auth/sessions/${sessionId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-        setStatusMsg({ type: 'success', text: 'Session successfully revoked' });
-      }
-    } catch {
-      setStatusMsg({ type: 'error', text: 'Unable to revoke session' });
-    }
-  };
-
-  return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="pb-4 border-b border-slate-200">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-          Workspace & Account Settings
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Manage your organizational context, brand guidelines, workspace preferences, and device security.
-        </p>
-      </div>
-
-      {statusMsg && (
-        <div
-          className={`p-3.5 rounded-xl border text-xs font-medium ${
-            statusMsg.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
-          }`}
-        >
-          {statusMsg.text}
-        </div>
-      )}
-
-      {/* Tabs Toolbar */}
-      <div className="flex items-center gap-1.5 border-b border-slate-200 overflow-x-auto pb-2">
-        {[
-          { id: 'business', label: '🏢 Business Context' },
-          { id: 'brand', label: '🎨 Brand Identity' },
-          { id: 'preferences', label: '⚙️ Preferences' },
-          { id: 'security', label: '🛡️ Security & Sessions' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              setActiveTab(tab.id);
-              setStatusMsg(null);
-            }}
-            className={`px-3.5 py-2 rounded-lg text-xs font-medium transition whitespace-nowrap ${
-              activeTab === tab.id
-                ? 'bg-[#3563F6] text-white shadow-sm font-semibold'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {loading ? (
-        <div className="p-12 text-center bg-white rounded-2xl border border-slate-200">
-          <div className="inline-block animate-spin text-2xl text-[#3563F6] mb-2">⟳</div>
-          <p className="text-xs text-slate-500">Loading configuration...</p>
-        </div>
-      ) : (
-        <>
-          {/* TAB 1: BUSINESS PROFILE */}
-          {activeTab === 'business' && (
-            <Card className="border-slate-200 bg-white shadow-sm p-6 space-y-4">
-              <CardHeader className="p-0">
-                <CardTitle className="text-base text-slate-900">Organization Profile</CardTitle>
-                <CardDescription className="text-xs text-slate-500">
-                  Update corporate parameters used by search indexers and AI reasoning models.
-                </CardDescription>
-              </CardHeader>
-              <form onSubmit={handleSaveBusiness} className="space-y-4 pt-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">Company Name</label>
-                    <Input
-                      value={businessName}
-                      onChange={(e) => setBusinessName(e.target.value)}
-                      required
-                      className="text-xs"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">Official Website</label>
-                    <Input
-                      value={website}
-                      onChange={(e) => setWebsite(e.target.value)}
-                      placeholder="https://example.com"
-                      className="text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">Industry</label>
-                    <Input
-                      value={industry}
-                      onChange={(e) => setIndustry(e.target.value)}
-                      required
-                      className="text-xs"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">Country</label>
-                    <Input
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      required
-                      className="text-xs"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">Business Size</label>
-                    <Input
-                      value={businessSize}
-                      onChange={(e) => setBusinessSize(e.target.value)}
-                      required
-                      className="text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700">Operating Summary</label>
-                  <textarea
-                    rows={3}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    className="w-full p-2.5 rounded-lg border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#3563F6]"
-                  />
-                </div>
-
-                <div className="flex justify-end pt-2 border-t border-slate-100">
-                  <Button type="submit" variant="primary" size="sm" disabled={saving}>
-                    {saving ? 'Saving...' : 'Save Profile Changes'}
-                  </Button>
-                </div>
-              </form>
-            </Card>
-          )}
-
-          {/* TAB 2: BRAND IDENTITY */}
-          {activeTab === 'brand' && (
-            <Card className="border-slate-200 bg-white shadow-sm p-6 space-y-4">
-              <CardHeader className="p-0">
-                <CardTitle className="text-base text-slate-900">Brand Kit & Colors</CardTitle>
-                <CardDescription className="text-xs text-slate-500">
-                  Visual color tokens and voice standards for outbound marketing.
-                </CardDescription>
-              </CardHeader>
-              <form onSubmit={handleSaveBrand} className="space-y-4 pt-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">Primary Color</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={primaryColor}
-                        onChange={(e) => setPrimaryColor(e.target.value)}
-                        className="h-8 w-8 rounded cursor-pointer"
-                      />
-                      <Input
-                        value={primaryColor}
-                        onChange={(e) => setPrimaryColor(e.target.value)}
-                        className="text-xs font-mono"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">Secondary Accent</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={secondaryColor}
-                        onChange={(e) => setSecondaryColor(e.target.value)}
-                        className="h-8 w-8 rounded cursor-pointer"
-                      />
-                      <Input
-                        value={secondaryColor}
-                        onChange={(e) => setSecondaryColor(e.target.value)}
-                        className="text-xs font-mono"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700">Editorial Tone of Voice</label>
-                  <Input
-                    value={brandVoice}
-                    onChange={(e) => setBrandVoice(e.target.value)}
-                    placeholder="e.g. Authoritative, innovative, transparent"
-                    className="text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700">Logo URL</label>
-                  <Input
-                    value={logoUrl}
-                    onChange={(e) => setLogoUrl(e.target.value)}
-                    placeholder="https://cdn.example.com/logo.svg"
-                    className="text-xs"
-                  />
-                </div>
-
-                <div className="flex justify-end pt-2 border-t border-slate-100">
-                  <Button type="submit" variant="primary" size="sm" disabled={saving}>
-                    {saving ? 'Saving...' : 'Save Brand Kit'}
-                  </Button>
-                </div>
-              </form>
-            </Card>
-          )}
-
-          {/* TAB 3: PREFERENCES */}
-          {activeTab === 'preferences' && (
-            <Card className="border-slate-200 bg-white shadow-sm p-6 space-y-4">
-              <CardHeader className="p-0">
-                <CardTitle className="text-base text-slate-900">Workspace Preferences</CardTitle>
-                <CardDescription className="text-xs text-slate-500">
-                  Configure regional localization and automated notifications.
-                </CardDescription>
-              </CardHeader>
-              <form onSubmit={handleSavePreferences} className="space-y-4 pt-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">Timezone</label>
-                    <Input
-                      value={timezone}
-                      onChange={(e) => setTimezone(e.target.value)}
-                      className="text-xs font-mono"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">Currency Symbol</label>
-                    <Input
-                      value={currency}
-                      onChange={(e) => setCurrency(e.target.value)}
-                      className="text-xs font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2 pt-2 border-t border-slate-100">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={emailNotifications}
-                      onChange={(e) => setEmailNotifications(e.target.checked)}
-                      className="rounded border-slate-300 text-[#3563F6] focus:ring-[#3563F6]"
-                    />
-                    <span>Receive email notifications for critical workspace alerts</span>
-                  </label>
-
-                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={weeklyDigest}
-                      onChange={(e) => setWeeklyDigest(e.target.checked)}
-                      className="rounded border-slate-300 text-[#3563F6] focus:ring-[#3563F6]"
-                    />
-                    <span>Receive weekly executive intelligence digest</span>
-                  </label>
-                </div>
-
-                <div className="flex justify-end pt-2 border-t border-slate-100">
-                  <Button type="submit" variant="primary" size="sm" disabled={saving}>
-                    {saving ? 'Saving...' : 'Update Preferences'}
-                  </Button>
-                </div>
-              </form>
-            </Card>
-          )}
-
-          {/* TAB 4: SECURITY & SESSIONS */}
-          {activeTab === 'security' && (
-            <div className="space-y-6">
-              <Card className="border-slate-200 bg-white shadow-sm p-6 space-y-4">
-                <CardHeader className="p-0">
-                  <CardTitle className="text-base text-slate-900">Account Identity</CardTitle>
-                  <CardDescription className="text-xs text-slate-500">
-                    Central identity credentials authenticated by AEO Nexus.
-                  </CardDescription>
-                </CardHeader>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2">
-                  <div className="p-3 rounded-lg border border-slate-100 bg-[#F7F9FC]">
-                    <span className="text-[10px] text-slate-400 block uppercase">Name</span>
-                    <span className="font-semibold text-slate-800">{userName || 'User'}</span>
-                  </div>
-                  <div className="p-3 rounded-lg border border-slate-100 bg-[#F7F9FC]">
-                    <span className="text-[10px] text-slate-400 block uppercase">Email</span>
-                    <span className="font-semibold text-slate-800">{userEmail}</span>
-                  </div>
-                </div>
-              </Card>
-
-              <Card className="border-slate-200 bg-white shadow-sm overflow-hidden">
-                <CardHeader className="p-5 border-b border-slate-100">
-                  <CardTitle className="text-base text-slate-900">Active Device Sessions</CardTitle>
-                  <CardDescription className="text-xs text-slate-500 mt-0.5">
-                    Sessions authorized to access your identity. Remote termination immediately revokes refresh access.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-0 divide-y divide-slate-100 text-xs">
-                  {sessions.length === 0 ? (
-                    <div className="p-6 text-center text-slate-500">No active sessions found.</div>
-                  ) : (
-                    sessions.map((sess) => (
-                      <div
-                        key={sess.id}
-                        className="p-4 flex items-center justify-between hover:bg-slate-50/50 transition"
-                      >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-slate-800">
-                              {sess.userAgent ? sess.userAgent.substring(0, 40) + '...' : 'Web Session'}
-                            </span>
-                            {sess.isCurrent && (
-                              <Badge variant="success" className="text-[9px]">
-                                Current Device
-                              </Badge>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-slate-400 mt-0.5 font-mono">
-                            IP: {sess.ipAddress || '127.0.0.1'} • Created:{' '}
-                            {new Date(sess.createdAt).toLocaleDateString()}
-                          </div>
-                        </div>
-
-                        {!sess.isCurrent && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="text-xs text-rose-600 hover:text-rose-700"
-                            onClick={() => handleRevokeSession(sess.id)}
-                          >
-                            Revoke Access
-                          </Button>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
+import { CustomerShell } from '../../components/layout/customer-shell';
+import { useCustomerPreview } from '../../context/customer-preview-context';
 
 export default function SettingsPage() {
-  return (
-    <CustomerShell>
-      <Suspense
-        fallback={
-          <div className="p-12 text-center">
-            <div className="inline-block animate-spin text-2xl text-[#3563F6]">⟳</div>
+  const { toast } = useToast();
+  const {
+    activeWorkspace,
+    updateActiveWorkspace,
+    notificationPrefs,
+    updateNotificationPrefs,
+    sessions,
+    revokeSessionPreview,
+  } = useCustomerPreview();
+
+  const [activeTab, setActiveTab] = React.useState('workspace');
+
+  // Workspace profile form state
+  const [wsName, setWsName] = React.useState(activeWorkspace.name);
+  const [wsIndustry, setWsIndustry] = React.useState(activeWorkspace.industry);
+  const [wsWebsite, setWsWebsite] = React.useState(activeWorkspace.website);
+  const [wsBrandVoice, setWsBrandVoice] = React.useState(activeWorkspace.brandVoice);
+
+  React.useEffect(() => {
+    setWsName(activeWorkspace.name);
+    setWsIndustry(activeWorkspace.industry);
+    setWsWebsite(activeWorkspace.website);
+    setWsBrandVoice(activeWorkspace.brandVoice);
+  }, [activeWorkspace]);
+
+  // Security UI previews (never sent to backend)
+  const [currentPassword, setCurrentPassword] = React.useState('');
+  const [newPassword, setNewPassword] = React.useState('');
+  const [confirmPassword, setConfirmPassword] = React.useState('');
+  const [passwordError, setPasswordError] = React.useState<string | null>(null);
+  const [mfaModalOpen, setMfaModalOpen] = React.useState(false);
+  const [mfaCode, setMfaCode] = React.useState('');
+  const [mfaPreviewEnabled, setMfaPreviewEnabled] = React.useState(false);
+  const [deleteWorkspaceOpen, setDeleteWorkspaceOpen] = React.useState(false);
+
+  const handleSaveWorkspace = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!wsName.trim()) {
+      toast({ variant: 'warning', title: 'Workspace name is required' });
+      return;
+    }
+    updateActiveWorkspace({
+      name: wsName.trim(),
+      industry: wsIndustry.trim(),
+      website: wsWebsite.trim(),
+      brandVoice: wsBrandVoice.trim(),
+    });
+    toast({
+      variant: 'success',
+      title: 'Workspace settings updated locally',
+      description: 'Future backend persistence will use PATCH /workspaces/:id.',
+    });
+  };
+
+  const handlePasswordPreview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      setPasswordError('New password must be at least 8 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+    setPasswordError(null);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    toast({
+      variant: 'info',
+      title: 'Password change NOT processed (UI preview)',
+      description:
+        'Client validation passed. Real password rotation requires POST /auth/change-password.',
+    });
+  };
+
+  const handleMfaPreview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(mfaCode.trim())) {
+      toast({
+        variant: 'warning',
+        title: 'Enter a 6-digit sample verification code',
+      });
+      return;
+    }
+    setMfaPreviewEnabled(true);
+    setMfaCode('');
+    setMfaModalOpen(false);
+    toast({
+      variant: 'info',
+      title: 'MFA preview state toggled locally',
+      description:
+        'Real TOTP enrollment and recovery codes will activate when backend MFA endpoints ship.',
+    });
+  };
+
+  const workspaceTab = (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Workspace Profile &amp; Brand Grounding</CardTitle>
+        <CardDescription>
+          Configure workspace metadata shared across AI studios, projects, and knowledge documents.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSaveWorkspace} className="space-y-4 max-w-2xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Workspace Name"
+              value={wsName}
+              onChange={(e) => setWsName(e.target.value)}
+              required
+            />
+            <Input
+              label="Workspace Slug"
+              value={activeWorkspace.slug}
+              disabled
+              hint="URL slug changes require admin migration."
+            />
           </div>
-        }
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Industry"
+              value={wsIndustry}
+              onChange={(e) => setWsIndustry(e.target.value)}
+            />
+            <Input
+              label="Primary Website"
+              value={wsWebsite}
+              onChange={(e) => setWsWebsite(e.target.value)}
+            />
+          </div>
+          <Input
+            label="Brand Voice Summary"
+            value={wsBrandVoice}
+            onChange={(e) => setWsBrandVoice(e.target.value)}
+          />
+          <div className="flex justify-end pt-2">
+            <Button type="submit" variant="primary">
+              Save Workspace Preview
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+
+  const appearanceTab = (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-2">
+          <Palette className="w-4 h-4 text-nexus-primary" aria-hidden="true" />
+          <CardTitle className="text-base">Appearance &amp; Theme</CardTitle>
+        </div>
+        <CardDescription>
+          Switch between Light, Dark, and System themes using semantic AEO Nexus design tokens.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5 max-w-2xl">
+        <ThemeToggle variant="segmented" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+          {[
+            { label: 'Primary Teal', hex: '#087F75', className: 'bg-nexus-primary' },
+            { label: 'Canvas', hex: 'Adaptive', className: 'bg-nexus-bg border border-nexus-border' },
+            { label: 'Surface', hex: 'Adaptive', className: 'bg-nexus-surface border border-nexus-border' },
+            { label: 'Soft Mint', hex: '#DCEFE9', className: 'bg-nexus-light-teal border border-nexus-border' },
+          ].map((swatch) => (
+            <div key={swatch.label} className="rounded-xl border border-nexus-border p-3 space-y-2">
+              <div className={`h-8 rounded-lg ${swatch.className}`} aria-hidden="true" />
+              <div>
+                <p className="text-xs font-medium text-nexus-text">{swatch.label}</p>
+                <p className="text-[11px] font-mono text-nexus-muted">{swatch.hex}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  const notificationsTab = (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-2">
+          <Bell className="w-4 h-4 text-nexus-primary" aria-hidden="true" />
+          <CardTitle className="text-base">Notification Preferences</CardTitle>
+        </div>
+        <CardDescription>
+          Control which workspace alerts appear in your Notification Center and future email digests.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4 max-w-2xl">
+        <Switch
+          label="Workflow approval checkpoints"
+          description="Notify immediately when a workflow or AI agent pauses for manager approval."
+          checked={notificationPrefs.workflowApprovals}
+          onCheckedChange={(checked) => {
+            updateNotificationPrefs({ workflowApprovals: checked });
+            toast({ variant: 'info', title: 'Notification preference updated locally' });
+          }}
+        />
+        <Switch
+          label="Project assignments & mentions"
+          description="Alert when tasks are assigned to you or teammates mention you in project notes."
+          checked={notificationPrefs.projectMentions}
+          onCheckedChange={(checked) => {
+            updateNotificationPrefs({ projectMentions: checked });
+            toast({ variant: 'info', title: 'Notification preference updated locally' });
+          }}
+        />
+        <Switch
+          label="Studio rollout & feature releases"
+          description="Receive announcements as additional studios graduate from Roadmap to Live."
+          checked={notificationPrefs.studioReleaseNotes}
+          onCheckedChange={(checked) => {
+            updateNotificationPrefs({ studioReleaseNotes: checked });
+            toast({ variant: 'info', title: 'Notification preference updated locally' });
+          }}
+        />
+        <Switch
+          label="Weekly workspace digest email (Planned)"
+          description="Summary of AEO visibility, active projects, and credit usage every Monday."
+          checked={notificationPrefs.weeklyDigestEmail}
+          onCheckedChange={(checked) => {
+            updateNotificationPrefs({ weeklyDigestEmail: checked });
+            toast({ variant: 'info', title: 'Notification preference updated locally' });
+          }}
+        />
+        <Switch
+          label="Security & role change alerts"
+          description="Recommended alert whenever workspace roles or device sessions change."
+          checked={notificationPrefs.securityAlerts}
+          onCheckedChange={(checked) => {
+            updateNotificationPrefs({ securityAlerts: checked });
+            toast({ variant: 'info', title: 'Notification preference updated locally' });
+          }}
+        />
+      </CardContent>
+    </Card>
+  );
+
+  const securityTab = (
+    <div className="space-y-5">
+      <Notification variant="warning" title="Security Controls Are Frontend UI Previews">
+        Password updates, MFA enrollment, and session revocations validate locally and do NOT modify
+        real authentication credentials or server sessions yet.
+      </Notification>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Password Change Preview */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-nexus-primary" aria-hidden="true" />
+              <CardTitle className="text-base">Password Change (Preview)</CardTitle>
+            </div>
+            <CardDescription>
+              Future backend dependency:{' '}
+              <code className="font-mono text-xs">POST /auth/change-password</code>
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handlePasswordPreview} className="space-y-3.5">
+              {passwordError && (
+                <Notification variant="danger" title="Validation error">
+                  {passwordError}
+                </Notification>
+              )}
+              <Input
+                label="Current Password"
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+              />
+              <Input
+                label="New Password"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                hint="Minimum 8 characters."
+                required
+              />
+              <Input
+                label="Confirm New Password"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+              <Button type="submit" variant="primary" size="sm">
+                Validate Password Preview
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* MFA Setup Preview */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-nexus-primary" aria-hidden="true" />
+                <CardTitle className="text-base">Two-Factor Authentication (MFA)</CardTitle>
+              </div>
+              <Badge variant={mfaPreviewEnabled ? 'success' : 'outline'} size="sm">
+                {mfaPreviewEnabled ? 'Preview Enabled' : 'Not Configured'}
+              </Badge>
+            </div>
+            <CardDescription>
+              Protect workspace owner and admin actions with an authenticator app (TOTP).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-nexus-muted leading-relaxed">
+              Authenticator setup is shown as an interactive UI preview. Real QR secret generation
+              and recovery codes require backend MFA endpoints.
+            </p>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setMfaModalOpen(true)}>
+                <Smartphone className="w-4 h-4" />
+                {mfaPreviewEnabled ? 'Inspect MFA Preview' : 'Launch MFA Setup Preview'}
+              </Button>
+              {mfaPreviewEnabled && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setMfaPreviewEnabled(false);
+                    toast({ variant: 'info', title: 'MFA preview reset to off' });
+                  }}
+                >
+                  Reset Preview
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Active Sessions Preview */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Active Sessions (Sample Fixture)</CardTitle>
+          <CardDescription>
+            Illustrative device list showing how session visibility and revocation will work once
+            refresh-token tracking is connected.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="divide-y divide-nexus-border">
+          {sessions.map((sess) => (
+            <div
+              key={sess.id}
+              className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-nexus-bg border border-nexus-border flex items-center justify-center text-nexus-primary shrink-0">
+                  <Laptop className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium text-nexus-text">{sess.device}</p>
+                    {sess.current && (
+                      <Badge variant="primary" size="sm">
+                        Current
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-nexus-muted mt-0.5">
+                    {sess.browser} • {sess.locationLabel} • {sess.lastSeen}
+                  </p>
+                </div>
+              </div>
+              {!sess.current && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    revokeSessionPreview(sess.id);
+                    toast({
+                      variant: 'info',
+                      title: 'Sample session removed from preview list',
+                      description: 'No live auth token was revoked.',
+                    });
+                  }}
+                >
+                  Revoke Preview
+                </Button>
+              )}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const accountTab = (
+    <Card className="border-nexus-danger/30">
+      <CardHeader>
+        <div className="flex items-center gap-2 text-nexus-danger">
+          <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+          <CardTitle className="text-base text-nexus-danger">
+            Workspace Deletion &amp; Data Export (Preview)
+          </CardTitle>
+        </div>
+        <CardDescription>
+          Destructive workspace lifecycle actions require Owner authorization and backend
+          confirmation once connected.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-sm text-nexus-muted leading-relaxed">
+          During Stage F3 frontend preview, requesting workspace deletion displays the confirmation
+          dialog without deleting any data or calling any API.
+        </p>
+        <Button variant="danger" size="sm" onClick={() => setDeleteWorkspaceOpen(true)}>
+          Preview Workspace Deletion
+        </Button>
+      </CardContent>
+    </Card>
+  );
+
+  return (
+    <CustomerShell breadcrumbs={[{ label: 'Settings' }]}>
+      <div className="space-y-6">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-nexus-text">Settings</h1>
+          <p className="text-sm text-nexus-muted">
+            Manage workspace identity, appearance, notification routing, and security previews for{' '}
+            {activeWorkspace.name}.
+          </p>
+        </div>
+
+        <Tabs
+          ariaLabel="Workspace settings sections"
+          value={activeTab}
+          onValueChange={setActiveTab}
+          items={[
+            { value: 'workspace', label: 'Workspace Profile', content: workspaceTab },
+            { value: 'appearance', label: 'Appearance & Theme', content: appearanceTab },
+            { value: 'notifications', label: 'Notifications', content: notificationsTab },
+            { value: 'security', label: 'Security & Sessions', content: securityTab },
+            { value: 'account', label: 'Account Management', content: accountTab },
+          ]}
+        />
+      </div>
+
+      <Modal
+        isOpen={mfaModalOpen}
+        onClose={() => setMfaModalOpen(false)}
+        title="MFA Enrollment UI Preview"
+        description="Illustrative authenticator enrollment flow — no real TOTP secret is provisioned."
       >
-        <SettingsContent />
-      </Suspense>
+        <form onSubmit={handleMfaPreview} className="space-y-4">
+          <div className="rounded-xl border border-dashed border-nexus-border-strong bg-nexus-bg p-5 text-center space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-nexus-muted">
+              Sample QR Placeholder
+            </p>
+            <p className="text-xs font-mono text-nexus-text">
+              PREVIEW-ONLY-NOT-A-LIVE-SECRET
+            </p>
+          </div>
+          <Input
+            label="Enter Any 6-Digit Preview Code"
+            placeholder="123456"
+            maxLength={6}
+            value={mfaCode}
+            onChange={(e) => setMfaCode(e.target.value)}
+            required
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setMfaModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary">
+              Complete Preview
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <AlertDialog
+        isOpen={deleteWorkspaceOpen}
+        onClose={() => setDeleteWorkspaceOpen(false)}
+        variant="danger"
+        title="Workspace Deletion Preview Only"
+        description={`Deleting "${activeWorkspace.name}" is disabled in frontend preview mode. No workspace records or backend resources were modified.`}
+        confirmLabel="Acknowledge Preview"
+        onConfirm={() => {
+          setDeleteWorkspaceOpen(false);
+          toast({
+            variant: 'info',
+            title: 'Workspace deletion NOT processed',
+            description: 'Frontend preview only — DELETE /workspaces/:id is not connected yet.',
+          });
+        }}
+      />
     </CustomerShell>
   );
 }
-

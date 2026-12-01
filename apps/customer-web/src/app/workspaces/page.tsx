@@ -1,150 +1,123 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, Card, CardHeader, CardContent, Badge } from '@aeo-nexus/ui';
-import { WorkspaceSummary } from '@aeo-nexus/contracts';
+import { ArrowRight, Building2, CheckCircle2, Plus, Users } from 'lucide-react';
+import { Badge, Card, CardContent, buttonVariants, useToast } from '@aeo-nexus/ui';
+import { AuthPreviewShell } from '../../components/auth/auth-preview-shell';
+import { useCustomerPreview } from '../../context/customer-preview-context';
 
 export default function WorkspacesPage() {
   const router = useRouter();
-  const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+  const { workspaces, activeWorkspace, switchWorkspace } = useCustomerPreview();
 
-  useEffect(() => {
-    fetchWorkspaces();
-  }, []);
-
-  const fetchWorkspaces = async () => {
-    try {
-      const token = sessionStorage.getItem('accessToken');
-      if (!token) {
-        router.push('/login');
-        return;
-      }
-
-      const res = await fetch('http://localhost:4000/workspaces', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const json = await res.json();
-      if (!res.ok || json.success === false) {
-        throw new Error(json?.error?.message || 'Failed to load workspaces');
-      }
-
-      setWorkspaces(json.data || []);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not fetch workspaces');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const selectWorkspace = (workspace: WorkspaceSummary) => {
-    sessionStorage.setItem('activeWorkspaceId', workspace.id);
-    sessionStorage.setItem('activeWorkspaceName', workspace.name);
-    router.push('/');
-  };
-
-  const handleLogout = async () => {
-    const token = sessionStorage.getItem('accessToken');
-    if (token) {
-      try {
-        await fetch('http://localhost:4000/auth/logout', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        });
-      } catch {
-        // Ignore network failure during logout
-      }
-    }
-    sessionStorage.clear();
-    router.push('/login');
+  const handleSelectWorkspace = (id: string, name: string) => {
+    switchWorkspace(id);
+    toast({
+      variant: 'success',
+      title: `Switched to ${name} (Preview)`,
+      description: 'Active workspace updated in local React state.',
+    });
+    router.push('/dashboard');
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-lg">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#3563F6] text-white flex items-center justify-center font-bold">
-              AN
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">Select Workspace</h1>
-              <p className="text-xs text-slate-500">Choose the organization context to manage</p>
-            </div>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1"
-          >
-            Sign Out
-          </button>
-        </div>
-
-        {error && (
-          <div className="mb-4 p-3 text-xs rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">
-            {error}
-          </div>
-        )}
-
-        <div className="space-y-3 mb-6">
-          {loading ? (
-            <div className="text-center py-12">
-              <div className="w-8 h-8 border-2 border-[#3563F6] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-              <p className="text-xs text-slate-500">Loading your organizations...</p>
-            </div>
-          ) : workspaces.length === 0 ? (
-            <Card className="border border-slate-200 bg-white text-center py-8">
-              <CardContent className="space-y-3">
-                <p className="text-sm text-slate-600">You don&apos;t have any active workspaces yet.</p>
-                <Link href="/onboarding">
-                  <Button className="bg-[#3563F6] hover:bg-[#284ecc] text-white text-xs">
-                    Create Your First Workspace
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-          ) : (
-            workspaces.map((ws) => (
+    <AuthPreviewShell
+      badge="Workspace Picker Preview"
+      title="Select a workspace"
+      subtitle="Switch between isolated customer workspaces or launch guided onboarding for a new team."
+      endpointNote="GET /workspaces"
+      maxWidthClass="max-w-2xl"
+    >
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {workspaces.map((ws) => {
+            const isCurrent = ws.id === activeWorkspace.id;
+            return (
               <Card
                 key={ws.id}
-                className="border border-slate-200/90 bg-white hover:border-[#3563F6] transition cursor-pointer shadow-sm"
-                onClick={() => selectWorkspace(ws)}
+                className={
+                  isCurrent
+                    ? 'border-nexus-primary ring-1 ring-nexus-primary/20'
+                    : 'hover:border-nexus-primary/40 transition-colors'
+                }
               >
-                <CardHeader className="p-4 flex flex-row items-center justify-between space-y-0">
-                  <div>
-                    <h3 className="text-base font-semibold text-slate-900">{ws.name}</h3>
-                    <p className="text-xs text-slate-400 font-mono mt-0.5">slug: {ws.slug}</p>
+                <CardContent className="p-5 flex flex-col justify-between gap-4 h-full">
+                  <div className="space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="w-10 h-10 rounded-xl bg-nexus-light-teal text-nexus-primary flex items-center justify-center shrink-0">
+                        <Building2 className="w-5 h-5" aria-hidden="true" />
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {isCurrent && (
+                          <Badge variant="primary" size="sm">
+                            Active
+                          </Badge>
+                        )}
+                        <Badge variant="outline" size="sm">
+                          {ws.role.replace('WORKSPACE_', '')}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h2 className="text-base font-semibold text-nexus-text">{ws.name}</h2>
+                      <p className="text-xs text-nexus-muted mt-0.5">{ws.industry}</p>
+                    </div>
+
+                    <div className="flex items-center gap-3 text-xs text-nexus-muted pt-1">
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                        {ws.memberCount} members
+                      </span>
+                      <span>• {ws.planLabel}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={ws.role === 'WORKSPACE_OWNER' ? 'primary' : 'outline'}>
-                      {ws.role.replace('WORKSPACE_', '')}
-                    </Badge>
-                    <span className="text-slate-400 text-sm">→</span>
-                  </div>
-                </CardHeader>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectWorkspace(ws.id, ws.name)}
+                    className={buttonVariants({
+                      variant: isCurrent ? 'primary' : 'outline',
+                      size: 'sm',
+                      className: 'w-full',
+                    })}
+                  >
+                    {isCurrent ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" /> Continue in Workspace
+                      </>
+                    ) : (
+                      <>
+                        Open Workspace <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                </CardContent>
               </Card>
-            ))
-          )}
+            );
+          })}
         </div>
 
-        {workspaces.length > 0 && (
-          <div className="text-center">
-            <Link href="/onboarding">
-              <Button variant="outline" className="w-full border-dashed text-slate-600 hover:text-slate-900">
-                + Create Another Workspace
-              </Button>
+        <Card>
+          <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-nexus-text">Setting up a new workspace?</p>
+              <p className="text-xs text-nexus-muted">
+                Walk through business profile, strategic goals, and brand identity setup.
+              </p>
+            </div>
+            <Link
+              href="/onboarding"
+              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+            >
+              <Plus className="w-4 h-4" /> Start Onboarding Preview
             </Link>
-          </div>
-        )}
+          </CardContent>
+        </Card>
       </div>
-    </div>
+    </AuthPreviewShell>
   );
 }
-

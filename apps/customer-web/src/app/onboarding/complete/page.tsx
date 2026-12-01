@@ -1,133 +1,83 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { OnboardingNav } from '../../../components/onboarding/onboarding-nav';
-import { Card, CardTitle, CardDescription, Button } from '@aeo-nexus/ui';
-import { DashboardSummaryDto } from '@aeo-nexus/contracts';
+import { ArrowRight, CheckCircle2, LayoutDashboard, Sparkles } from 'lucide-react';
+import { Badge, Card, CardContent, buttonVariants } from '@aeo-nexus/ui';
+import { OnboardingShell } from '../../../components/onboarding/onboarding-nav';
+import { useCustomerPreview } from '../../../context/customer-preview-context';
 
 export default function OnboardingCompletePage() {
-  const router = useRouter();
-  const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-  useEffect(() => {
-    const token = localStorage.getItem('aeo_access_token');
-    const wsId = localStorage.getItem('aeo_active_workspace_id');
-
-    if (!token) {
-      router.replace('/login');
-      return;
-    }
-
-    if (!wsId) {
-      router.replace('/workspaces');
-      return;
-    }
-
-    const loadData = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/workspaces/${wsId}/dashboard-summary`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'x-workspace-id': wsId,
-          },
-        });
-        const json = await res.json();
-        if (res.ok && json.success) {
-          setSummary(json.data);
-        }
-      } catch {
-        // Fallback
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, [router, API_BASE]);
+  const { onboarding } = useCustomerPreview();
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] py-8 px-4 sm:px-6 antialiased">
-      <div className="max-w-2xl mx-auto space-y-6">
-        <OnboardingNav currentStep="complete" />
-
-        <Card className="border-slate-200 bg-white shadow-lg p-6 sm:p-10 text-center space-y-6">
-          <div className="h-16 w-16 rounded-3xl bg-gradient-to-tr from-[#3563F6] to-[#6554E8] text-white flex items-center justify-center text-3xl mx-auto shadow-md">
-            🎉
+    <OnboardingShell
+      currentStep="complete"
+      title="Your preview workspace is ready"
+      subtitle="Your onboarding preferences have been applied to the active local preview workspace."
+    >
+      <Card>
+        <CardContent className="p-6 space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-nexus-light-teal text-nexus-primary flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-nexus-text">
+                {onboarding.businessName}
+              </h2>
+              <p className="text-xs text-nexus-muted">
+                {onboarding.industry} • {onboarding.teamSize}
+              </p>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <CardTitle className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-              Workspace Initialized!
-            </CardTitle>
-            <CardDescription className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              Your business context, strategic priorities, and brand tokens are officially registered with the central AEO Nexus engine.
-            </CardDescription>
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-nexus-border text-sm">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-nexus-muted mb-1.5">
+                Selected Goals
+              </p>
+              <ul className="space-y-1 text-xs text-nexus-text-secondary">
+                {onboarding.goals.map((g) => (
+                  <li key={g}>• {g}</li>
+                ))}
+              </ul>
+            </div>
 
-          {!loading && summary && (
-            <div className="bg-[#F7F9FC] rounded-2xl border border-slate-200/80 p-5 text-left space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Workspace Configuration Summary
-              </h4>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase">Organization</span>
-                  <span className="font-semibold text-slate-800">
-                    {summary.businessProfile?.businessName || summary.workspace.name}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase">Industry</span>
-                  <span className="font-semibold text-slate-800">
-                    {summary.businessProfile?.industry || 'Standard Sector'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase">Brand Colors</span>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span
-                      className="h-3 w-3 rounded-full border border-slate-300"
-                      style={{ backgroundColor: summary.brandProfile?.primaryColor || '#3563F6' }}
-                    />
-                    <span
-                      className="h-3 w-3 rounded-full border border-slate-300"
-                      style={{ backgroundColor: summary.brandProfile?.secondaryColor || '#6554E8' }}
-                    />
-                    <span className="font-mono text-slate-600 text-[11px]">
-                      {summary.brandProfile?.primaryColor || '#3563F6'}
-                    </span>
-                  </div>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase">Editorial Tone</span>
-                  <span className="font-semibold text-slate-800 truncate block">
-                    {summary.brandProfile?.brandVoice || 'Professional'}
-                  </span>
-                </div>
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-nexus-muted">
+                Brand Identity
+              </p>
+              <p className="text-xs text-nexus-text-secondary">{onboarding.brandVoice}</p>
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-4 h-4 rounded border border-black/10"
+                  style={{ backgroundColor: onboarding.primaryColor }}
+                  aria-hidden="true"
+                />
+                <Badge variant="outline" size="sm">
+                  {onboarding.primaryColor}
+                </Badge>
               </div>
             </div>
-          )}
+          </div>
 
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link href="/dashboard" className="w-full sm:w-auto">
-              <Button variant="primary" size="lg" className="w-full text-sm">
-                Launch Workspace Dashboard →
-              </Button>
+          <div className="flex flex-col sm:flex-row items-center gap-3 pt-4 border-t border-nexus-border">
+            <Link
+              href="/dashboard"
+              className={buttonVariants({ variant: 'primary', className: 'w-full sm:w-auto' })}
+            >
+              <LayoutDashboard className="w-4 h-4" /> Go to Dashboard
             </Link>
-            <Link href="/team" className="w-full sm:w-auto">
-              <Button variant="outline" size="lg" className="w-full text-sm">
-                Invite Team Members
-              </Button>
+            <Link
+              href="/studios"
+              className={buttonVariants({ variant: 'outline', className: 'w-full sm:w-auto' })}
+            >
+              <Sparkles className="w-4 h-4" /> Explore 28 AI Studios <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
-        </Card>
-      </div>
-    </div>
+        </CardContent>
+      </Card>
+    </OnboardingShell>
   );
 }
-

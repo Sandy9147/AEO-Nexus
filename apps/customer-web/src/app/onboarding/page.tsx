@@ -1,91 +1,70 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import * as React from 'react';
 import Link from 'next/link';
-import { Card, CardTitle, CardDescription, Button } from '@aeo-nexus/ui';
+import { ArrowRight, Building2, Palette, Sparkles, Target } from 'lucide-react';
+import { Card, CardContent, buttonVariants } from '@aeo-nexus/ui';
+import { OnboardingShell } from '../../components/onboarding/onboarding-nav';
 
-export default function OnboardingLandingPage() {
-  const router = useRouter();
-  const [loading, setLoading] = useState(true);
-
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-  useEffect(() => {
-    const token = localStorage.getItem('aeo_access_token');
-    const wsId = localStorage.getItem('aeo_active_workspace_id');
-
-    if (!token) {
-      router.replace('/login');
-      return;
-    }
-
-    if (!wsId) {
-      router.replace('/workspaces');
-      return;
-    }
-
-    const checkProgress = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/workspaces/${wsId}/onboarding`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'x-workspace-id': wsId,
-          },
-        });
-        const json = await res.json();
-        if (res.ok && json.success && json.data) {
-          const step = json.data.step || 'business';
-          if (step === 'complete') {
-            setLoading(false);
-          } else {
-            router.replace(`/onboarding/${step}`);
-          }
-        } else {
-          router.replace('/onboarding/business');
-        }
-      } catch {
-        router.replace('/onboarding/business');
-      }
-    };
-
-    checkProgress();
-  }, [router, API_BASE]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#F7F9FC] flex items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-3">
-          <div className="inline-block animate-spin text-2xl text-[#3563F6]">⟳</div>
-          <p className="text-sm font-medium text-slate-600">Restoring onboarding progress...</p>
-        </div>
-      </div>
-    );
-  }
-
+export default function OnboardingWelcomePage() {
   return (
-    <div className="min-h-screen bg-[#F7F9FC] flex items-center justify-center p-4">
-      <Card className="max-w-md w-full border-slate-200 bg-white shadow-lg p-6 space-y-4 text-center">
-        <div className="h-12 w-12 rounded-2xl bg-emerald-100 text-emerald-600 text-2xl flex items-center justify-center mx-auto">
-          ✓
-        </div>
-        <CardTitle className="text-xl text-slate-900">Onboarding Already Completed</CardTitle>
-        <CardDescription className="text-xs text-slate-500 leading-relaxed">
-          Your active workspace profile and brand context have already been configured and synced with the central engine.
-        </CardDescription>
-        <div className="pt-4 flex flex-col gap-2">
-          <Link href="/dashboard">
-            <Button variant="primary" className="w-full">
-              Go to Dashboard →
-            </Button>
+    <OnboardingShell
+      currentStep="welcome"
+      title="Welcome to your AEO Nexus workspace"
+      subtitle="Configure your business context, strategic goals, and brand voice in three quick steps so every AI studio starts aligned with your team."
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {[
+          {
+            icon: Building2,
+            title: '1. Business Profile',
+            desc: 'Set workspace name, industry vertical, and team size.',
+          },
+          {
+            icon: Target,
+            title: '2. Workspace Goals',
+            desc: 'Prioritize AEO visibility, content production, or workflow automation.',
+          },
+          {
+            icon: Palette,
+            title: '3. Brand Identity',
+            desc: 'Select editorial tone and primary accent color for studios.',
+          },
+        ].map((step) => {
+          const Icon = step.icon;
+          return (
+            <Card key={step.title}>
+              <CardContent className="p-5 space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-nexus-light-teal text-nexus-primary flex items-center justify-center">
+                  <Icon className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <h2 className="text-sm font-semibold text-nexus-text">{step.title}</h2>
+                <p className="text-xs text-nexus-muted leading-relaxed">{step.desc}</p>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <Card>
+        <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Sparkles className="w-5 h-5 text-nexus-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-nexus-text">Ready to personalize?</p>
+              <p className="text-xs text-nexus-muted mt-0.5">
+                Takes under two minutes in preview mode and updates your workspace settings locally.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/onboarding/business"
+            className={buttonVariants({ variant: 'primary' })}
+          >
+            Start Setup <ArrowRight className="w-4 h-4" />
           </Link>
-          <Link href="/onboarding/business">
-            <Button variant="outline" className="w-full text-xs">
-              Review or Edit Business Profile
-            </Button>
-          </Link>
-        </div>
+        </CardContent>
       </Card>
-    </div>
+    </OnboardingShell>
   );
 }

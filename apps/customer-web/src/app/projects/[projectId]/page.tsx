@@ -1,331 +1,461 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { Archive, CheckCircle2, Circle, Edit3, FolderArchive, Plus, Settings } from 'lucide-react';
+import {
+  AlertDialog,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Modal,
+  Notification,
+  Progress,
+  Select,
+  StudioCard,
+  Tabs,
+  Textarea,
+  buttonVariants,
+  getStudioBySlug,
+  useToast,
+} from '@aeo-nexus/ui';
 import { CustomerShell } from '../../../components/layout/customer-shell';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge } from '@aeo-nexus/ui';
-import { ProjectDetailDto, ProjectCommentDto, ProjectStatus } from '@aeo-nexus/contracts';
-import { getApiClient } from '../../../lib/api';
+import { useCustomerPreview } from '../../../context/customer-preview-context';
+import type { ProjectStatus } from '../../../fixtures/customer-fixtures';
 
-export default function ProjectOverviewPage() {
+export default function ProjectDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const projectId = params.projectId as string;
+  const projectId = typeof params?.projectId === 'string' ? params.projectId : '';
+  const {
+    projects,
+    assets,
+    updateProject,
+    archiveProject,
+    addProjectTask,
+    cycleProjectTaskStatus,
+    recordStudioVisit,
+  } = useCustomerPreview();
+  const { toast } = useToast();
 
-  const [project, setProject] = useState<ProjectDetailDto | null>(null);
-  const [comments, setComments] = useState<ProjectCommentDto[]>([]);
-  const [newComment, setNewComment] = useState('');
-  const [submittingComment, setSubmittingComment] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const project = projects.find((p) => p.id === projectId);
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-      if (!workspaceId) return;
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [archiveOpen, setArchiveOpen] = React.useState(false);
+  const [taskTitle, setTaskTitle] = React.useState('');
 
-      const client = getApiClient();
-      const [proj, comms] = await Promise.all([
-        client.getProject(workspaceId, projectId),
-        client.getProjectComments(workspaceId, projectId),
-      ]);
+  const [editName, setEditName] = React.useState(project?.name ?? '');
+  const [editSummary, setEditSummary] = React.useState(project?.summary ?? '');
+  const [editStatus, setEditStatus] = React.useState<ProjectStatus>(project?.status ?? 'ACTIVE');
 
-      setProject(proj);
-      setComments(comms);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load project details');
-    } finally {
-      setLoading(false);
+  React.useEffect(() => {
+    if (project) {
+      setEditName(project.name);
+      setEditSummary(project.summary);
+      setEditStatus(project.status);
     }
-  };
+  }, [project]);
 
-  useEffect(() => {
-    if (projectId) {
-      loadData();
-    }
-  }, [projectId]);
+  if (!project) {
+    return (
+      <CustomerShell breadcrumbs={[{ label: 'Projects', href: '/projects' }, { label: 'Not Found' }]}>
+        <div className="max-w-xl mx-auto py-12">
+          <EmptyState
+            title="Project not found"
+            description="This preview project may have been removed or belongs to another local session."
+            actionLabel="Return to Projects"
+            onAction={() => router.push('/projects')}
+          />
+        </div>
+      </CustomerShell>
+    );
+  }
 
-  const handlePostComment = async (e: React.FormEvent) => {
+  const associatedStudios = project.studioSlugs
+    .map((slug) => getStudioBySlug(slug))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+
+  const projectAssets = assets.filter(
+    (a) => project.assetIds.includes(a.id) || a.projectIds.includes(project.id),
+  );
+
+  const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComment.trim()) return;
-
-    try {
-      setSubmittingComment(true);
-      const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-      if (!workspaceId) return;
-
-      const client = getApiClient();
-      const created = await client.createProjectComment(workspaceId, projectId, {
-        content: newComment.trim(),
-      });
-
-      setComments((prev) => [...prev, created]);
-      setNewComment('');
-    } catch (err: any) {
-      alert(err.message || 'Failed to post comment');
-    } finally {
-      setSubmittingComment(false);
-    }
+    if (editName.trim().length < 2) return;
+    updateProject(project.id, {
+      name: editName.trim(),
+      summary: editSummary.trim(),
+      status: editStatus,
+    });
+    setEditOpen(false);
+    toast({
+      title: 'Project updated locally',
+      description: 'Changes apply to local frontend preview state only.',
+      variant: 'success',
+    });
   };
 
-  const getStatusBadge = (status: ProjectStatus) => {
-    switch (status) {
-      case 'ACTIVE':
-        return <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">Active</Badge>;
-      case 'PLANNING':
-        return <Badge className="bg-blue-100 text-blue-800 border-blue-200">Planning</Badge>;
-      case 'ON_HOLD':
-        return <Badge className="bg-amber-100 text-amber-800 border-amber-200">On Hold</Badge>;
-      case 'COMPLETED':
-        return <Badge className="bg-purple-100 text-purple-800 border-purple-200">Completed</Badge>;
-      case 'ARCHIVED':
-        return <Badge variant="outline" className="text-gray-500 border-gray-300">Archived</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
+  const handleArchiveConfirm = () => {
+    archiveProject(project.id);
+    setArchiveOpen(false);
+    toast({
+      title: 'Project archived (Local Preview)',
+      description: `"${project.name}" marked Archived locally. Backend archive API connects later.`,
+      variant: 'info',
+    });
+  };
+
+  const handleAddTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!taskTitle.trim()) return;
+    addProjectTask(project.id, {
+      title: taskTitle.trim(),
+      status: 'TODO',
+      priority: 'MEDIUM',
+      assignee: project.owner,
+      dueDate: project.dueDate,
+    });
+    setTaskTitle('');
+    toast({ title: 'Task added locally', variant: 'success' });
   };
 
   return (
-    <CustomerShell>
-      <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto">
-        {/* Navigation Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs font-semibold text-gray-500">
-          <Link href="/projects" className="text-[#3563F6] hover:underline">
-            Projects
-          </Link>
-          <span>/</span>
-          <span className="text-gray-900">{project?.name || 'Project'}</span>
-        </div>
-
-        {/* Header with Subtabs */}
-        {project && (
-          <div className="space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900">
-                    {project.name}
-                  </h1>
-                  {getStatusBadge(project.status)}
-                </div>
-                <p className="text-sm text-gray-500 mt-1 max-w-2xl">
-                  {project.description || 'No description provided.'}
-                </p>
+    <CustomerShell
+      breadcrumbs={[
+        { label: 'Projects', href: '/projects' },
+        { label: project.name },
+      ]}
+    >
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Project Header */}
+        <Card className="p-6 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+            <div className="space-y-2 max-w-3xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge
+                  variant={
+                    project.status === 'COMPLETED'
+                      ? 'success'
+                      : project.status === 'REVIEW'
+                        ? 'warning'
+                        : project.status === 'ARCHIVED'
+                          ? 'outline'
+                          : 'primary'
+                  }
+                  size="sm"
+                >
+                  {project.status}
+                </Badge>
+                <span className="text-xs text-nexus-muted">
+                  Owner: {project.owner} • Due {project.dueDate}
+                </span>
               </div>
-
-              <div className="flex items-center gap-3">
-                <Link href={`/projects/${projectId}/tasks`}>
-                  <Button className="bg-[#3563F6] hover:bg-blue-700 text-white font-medium">
-                    View Tasks ({project.tasksCount})
-                  </Button>
-                </Link>
-                <Link href={`/projects/${projectId}/settings`}>
-                  <Button variant="outline">Settings</Button>
-                </Link>
-              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-nexus-text">
+                {project.name}
+              </h1>
+              <p className="text-sm text-nexus-muted leading-relaxed">{project.summary}</p>
             </div>
 
-            {/* Sub-navigation tabs */}
-            <div className="flex items-center gap-2 border-b border-gray-200 text-sm font-semibold">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+                <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Edit</span>
+              </Button>
               <Link
-                href={`/projects/${projectId}`}
-                className="pb-3 px-1 border-b-2 border-[#3563F6] text-[#3563F6]"
+                href={`/projects/${project.id}/tasks`}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
-                Overview
+                Task Board
               </Link>
               <Link
-                href={`/projects/${projectId}/tasks`}
-                className="pb-3 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700"
+                href={`/projects/${project.id}/settings`}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
-                Tasks & Deliverables
+                <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Settings</span>
               </Link>
-              <Link
-                href={`/projects/${projectId}/settings`}
-                className="pb-3 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700"
-              >
-                Settings
-              </Link>
+              {project.status !== 'ARCHIVED' && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setArchiveOpen(true)}
+                >
+                  <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Archive</span>
+                </Button>
+              )}
             </div>
           </div>
-        )}
 
-        {error && (
-          <div className="p-4 bg-red-50 text-red-700 border border-red-200 rounded-xl text-sm">
-            {error}
-          </div>
-        )}
+          <Progress value={project.progress} label="Local Preview Completion" showValue />
+        </Card>
 
-        {loading ? (
-          <div className="h-64 bg-gray-100 animate-pulse rounded-2xl" />
-        ) : project ? (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Left 2 Cols: Progress, Key Metrics, Discussion */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* Progress & Stats Card */}
-              <Card className="border border-gray-200/80 rounded-2xl">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base font-bold text-gray-900">Deliverable Progress</CardTitle>
-                    <span className="text-sm font-bold text-[#3563F6]">{project.progress}% Complete</span>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden">
-                    <div
-                      className="bg-[#3563F6] h-3 rounded-full transition-all duration-300"
-                      style={{ width: `${project.progress}%` }}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
-                    <div className="p-3 bg-gray-50 rounded-xl text-center border border-gray-100">
-                      <div className="text-xl font-bold text-gray-900">{project.tasksCount}</div>
-                      <div className="text-xs text-gray-500 font-medium mt-0.5">Total Tasks</div>
+        {/* Tabs: Overview, Activity, Associated Studios, Project Assets */}
+        <Tabs
+          ariaLabel="Project sections"
+          items={[
+            {
+              value: 'overview',
+              label: 'Overview & Tasks',
+              badge: project.tasks.length,
+              content: (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <Card className="lg:col-span-8 p-5 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-base font-semibold text-nexus-text">Deliverable Tasks</h2>
+                      <span className="text-xs text-nexus-muted">Click a task to cycle status</span>
                     </div>
-                    <div className="p-3 bg-emerald-50 rounded-xl text-center border border-emerald-100">
-                      <div className="text-xl font-bold text-emerald-800">{project.completedTasksCount}</div>
-                      <div className="text-xs text-emerald-700 font-medium mt-0.5">Completed</div>
-                    </div>
-                    <div className="p-3 bg-blue-50 rounded-xl text-center border border-blue-100">
-                      <div className="text-xl font-bold text-blue-800">
-                        {project.tasks.filter((t) => t.status === 'IN_PROGRESS').length}
+
+                    <form onSubmit={handleAddTask} className="flex gap-2">
+                      <div className="flex-1">
+                        <Input
+                          aria-label="New task title"
+                          placeholder="Add a local preview task..."
+                          value={taskTitle}
+                          onChange={(e) => setTaskTitle(e.target.value)}
+                        />
                       </div>
-                      <div className="text-xs text-blue-700 font-medium mt-0.5">In Progress</div>
-                    </div>
-                    <div className="p-3 bg-red-50 rounded-xl text-center border border-red-100">
-                      <div className="text-xl font-bold text-red-800">
-                        {project.tasks.filter((t) => t.status === 'BLOCKED').length}
-                      </div>
-                      <div className="text-xs text-red-700 font-medium mt-0.5">Blocked</div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Discussion & Collaboration Card */}
-              <Card className="border border-gray-200/80 rounded-2xl">
-                <CardHeader>
-                  <CardTitle className="text-base font-bold text-gray-900">Project Discussion</CardTitle>
-                  <CardDescription className="text-xs text-gray-500">
-                    Communicate with collaborators, post updates, and document findings.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Post Comment Input */}
-                  <form onSubmit={handlePostComment} className="space-y-2">
-                    <textarea
-                      rows={2}
-                      placeholder="Write an update or ask a question..."
-                      value={newComment}
-                      onChange={(e) => setNewComment(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#3563F6] focus:border-transparent"
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        type="submit"
-                        disabled={submittingComment || !newComment.trim()}
-                        className="bg-[#3563F6] hover:bg-blue-700 text-white font-medium text-xs px-4 py-1.5"
-                      >
-                        {submittingComment ? 'Posting...' : 'Post Comment'}
+                      <Button type="submit" variant="primary" size="md">
+                        <Plus className="w-4 h-4" aria-hidden="true" />
+                        <span>Add</span>
                       </Button>
-                    </div>
-                  </form>
+                    </form>
 
-                  {/* Comments List */}
-                  <div className="space-y-3 pt-3 border-t border-gray-100">
-                    {comments.length === 0 ? (
-                      <p className="text-xs text-gray-400 italic text-center py-4">
-                        No comments yet. Start the conversation!
-                      </p>
+                    {project.tasks.length === 0 ? (
+                      <EmptyState
+                        title="No tasks yet"
+                        description="Add a preview task above to test local progress updates."
+                      />
                     ) : (
-                      comments.map((c) => (
-                        <div key={c.id} className="p-3 bg-gray-50 rounded-xl border border-gray-100 text-xs space-y-1">
-                          <div className="flex items-center justify-between text-gray-600">
-                            <span className="font-bold text-gray-900">
-                              {c.author.firstName} {c.author.lastName}
-                            </span>
-                            <span className="text-[10px] text-gray-400">
-                              {new Date(c.createdAt).toLocaleDateString()} {new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </span>
-                          </div>
-                          <p className="text-gray-700 whitespace-pre-wrap">{c.content}</p>
-                        </div>
-                      ))
+                      <ul className="space-y-2">
+                        {project.tasks.map((task) => (
+                          <li key={task.id}>
+                            <button
+                              type="button"
+                              onClick={() => cycleProjectTaskStatus(project.id, task.id)}
+                              className="w-full text-left rounded-xl border border-nexus-border bg-nexus-bg hover:border-nexus-primary/50 p-3.5 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                {task.status === 'DONE' ? (
+                                  <CheckCircle2 className="w-4 h-4 text-nexus-success shrink-0" aria-hidden="true" />
+                                ) : (
+                                  <Circle className="w-4 h-4 text-nexus-muted shrink-0" aria-hidden="true" />
+                                )}
+                                <span
+                                  className={`text-sm font-medium truncate ${
+                                    task.status === 'DONE'
+                                      ? 'line-through text-nexus-muted'
+                                      : 'text-nexus-text'
+                                  }`}
+                                >
+                                  {task.title}
+                                </span>
+                              </span>
+                              <Badge
+                                variant={
+                                  task.status === 'DONE'
+                                    ? 'success'
+                                    : task.status === 'IN_PROGRESS'
+                                      ? 'warning'
+                                      : 'outline'
+                                }
+                                size="sm"
+                              >
+                                {task.status}
+                              </Badge>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
                     )}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                  </Card>
 
-            {/* Right 1 Col: Project Metadata & Members */}
-            <div className="space-y-6">
-              {/* Project Meta Card */}
-              <Card className="border border-gray-200/80 rounded-2xl">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base font-bold text-gray-900">Details</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3 text-xs">
-                  <div className="flex justify-between py-1.5 border-b border-gray-100">
-                    <span className="text-gray-500 font-medium">Owner</span>
-                    <span className="font-semibold text-gray-900">
-                      {project.owner.firstName} {project.owner.lastName}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-gray-100">
-                    <span className="text-gray-500 font-medium">Start Date</span>
-                    <span className="text-gray-900">
-                      {project.startDate ? new Date(project.startDate).toLocaleDateString() : '—'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-gray-100">
-                    <span className="text-gray-500 font-medium">Due Date</span>
-                    <span className="text-gray-900">
-                      {project.dueDate ? new Date(project.dueDate).toLocaleDateString() : '—'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1.5">
-                    <span className="text-gray-500 font-medium">Created</span>
-                    <span className="text-gray-900">
-                      {new Date(project.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Members Card */}
-              <Card className="border border-gray-200/80 rounded-2xl">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base font-bold text-gray-900">Team Members</CardTitle>
-                    <span className="text-xs font-semibold text-gray-500">{project.members.length}</span>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-2.5">
-                  {project.members.map((m) => (
-                    <div key={m.id} className="flex items-center justify-between p-2 rounded-xl bg-gray-50 text-xs">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-blue-100 text-[#3563F6] font-bold flex items-center justify-center text-xs">
-                          {m.user.firstName.charAt(0)}
-                        </div>
-                        <div>
-                          <div className="font-semibold text-gray-900">
-                            {m.user.firstName} {m.user.lastName}
-                          </div>
-                          <div className="text-[10px] text-gray-400">{m.user.email}</div>
-                        </div>
+                  <Card className="lg:col-span-4 p-5 space-y-4">
+                    <h2 className="text-base font-semibold text-nexus-text">Project Metadata</h2>
+                    <dl className="space-y-3 text-xs sm:text-sm">
+                      <div className="flex justify-between pb-2 border-b border-nexus-border">
+                        <dt className="text-nexus-muted">Owner</dt>
+                        <dd className="font-medium text-nexus-text">{project.owner}</dd>
                       </div>
-                      <Badge variant="outline" className="text-[10px]">{m.role}</Badge>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        ) : null}
+                      <div className="flex justify-between pb-2 border-b border-nexus-border">
+                        <dt className="text-nexus-muted">Target Date</dt>
+                        <dd className="font-medium text-nexus-text">{project.dueDate}</dd>
+                      </div>
+                      <div className="flex justify-between pb-2 border-b border-nexus-border">
+                        <dt className="text-nexus-muted">Linked Studios</dt>
+                        <dd className="font-medium text-nexus-text">{associatedStudios.length}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-nexus-muted">Linked Assets</dt>
+                        <dd className="font-medium text-nexus-text">{projectAssets.length}</dd>
+                      </div>
+                    </dl>
+                    <Notification variant="info" title="Local State Only">
+                      Edits persist in frontend memory only until backend API integration.
+                    </Notification>
+                  </Card>
+                </div>
+              ),
+            },
+            {
+              value: 'activity',
+              label: 'Activity',
+              badge: project.activity.length,
+              content: (
+                <Card className="p-6 space-y-4">
+                  <h2 className="text-base font-semibold text-nexus-text">Project Activity Log</h2>
+                  {project.activity.length === 0 ? (
+                    <EmptyState
+                      title="No activity recorded"
+                      description="Project updates appear here as team members collaborate."
+                    />
+                  ) : (
+                    <ul className="space-y-3">
+                      {project.activity.map((entry) => (
+                        <li
+                          key={entry.id}
+                          className="rounded-xl border border-nexus-border bg-nexus-bg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        >
+                          <p className="text-sm text-nexus-text">
+                            <span className="font-semibold">{entry.actor}</span> — {entry.summary}
+                          </p>
+                          <span className="text-xs text-nexus-muted shrink-0">
+                            {entry.timestamp}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+              ),
+            },
+            {
+              value: 'studios',
+              label: 'Associated Studios',
+              badge: associatedStudios.length,
+              content:
+                associatedStudios.length === 0 ? (
+                  <EmptyState
+                    title="No studios linked yet"
+                    description="Explore the 28-studio catalog to pair workspaces with this project."
+                    actionLabel="Browse AI Studios"
+                    onAction={() => router.push('/studios')}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {associatedStudios.map((studio) => (
+                      <StudioCard
+                        key={studio.id}
+                        studio={studio}
+                        onLaunch={(s) => {
+                          recordStudioVisit(s.slug);
+                          router.push(s.route);
+                        }}
+                      />
+                    ))}
+                  </div>
+                ),
+            },
+            {
+              value: 'assets',
+              label: 'Project Assets',
+              badge: projectAssets.length,
+              content:
+                projectAssets.length === 0 ? (
+                  <EmptyState
+                    icon={FolderArchive}
+                    title="No assets attached"
+                    description="Open the Assets Library to organize brand files and research datasets."
+                    actionLabel="Open Assets Library"
+                    onAction={() => router.push('/assets')}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {projectAssets.map((asset) => (
+                      <Link
+                        key={asset.id}
+                        href={`/assets/${asset.id}`}
+                        className="rounded-xl border border-nexus-border bg-nexus-surface hover:border-nexus-primary/60 p-4 flex items-center justify-between gap-3 shadow-card transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-nexus-text truncate">
+                            {asset.name}
+                          </p>
+                          <p className="text-xs text-nexus-muted mt-0.5">
+                            {asset.mimeType} • {asset.dimensionsOrDuration}
+                          </p>
+                        </div>
+                        <Badge variant="outline" size="sm" className="uppercase shrink-0">
+                          {asset.category}
+                        </Badge>
+                      </Link>
+                    ))}
+                  </div>
+                ),
+            },
+          ]}
+        />
       </div>
+
+      {/* Edit Modal */}
+      <Modal
+        isOpen={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="Edit Project (Local Preview)"
+        description="Updates project details in local frontend preview state only."
+        footer={
+          <>
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="edit-project-form" variant="primary" size="sm">
+              Save Preview Changes
+            </Button>
+          </>
+        }
+      >
+        <form id="edit-project-form" onSubmit={handleSaveEdit} className="space-y-4">
+          <Input
+            label="Project Name"
+            required
+            value={editName}
+            onChange={(e) => setEditName(e.target.value)}
+          />
+          <Textarea
+            label="Summary"
+            rows={3}
+            value={editSummary}
+            onChange={(e) => setEditSummary(e.target.value)}
+          />
+          <Select
+            label="Status"
+            value={editStatus}
+            onChange={(e) => setEditStatus(e.target.value as ProjectStatus)}
+            options={[
+              { value: 'PLANNING', label: 'Planning' },
+              { value: 'ACTIVE', label: 'Active' },
+              { value: 'REVIEW', label: 'In Review' },
+              { value: 'COMPLETED', label: 'Completed' },
+              { value: 'ARCHIVED', label: 'Archived' },
+            ]}
+          />
+        </form>
+      </Modal>
+
+      {/* Honest Archive Confirmation Preview */}
+      <AlertDialog
+        isOpen={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+        onConfirm={handleArchiveConfirm}
+        title="Archive project in local preview?"
+        description="This marks the project as Archived in local frontend state only. No backend archive endpoint is called during Stage F3."
+        confirmLabel="Archive Preview"
+        variant="danger"
+      />
     </CustomerShell>
   );
 }

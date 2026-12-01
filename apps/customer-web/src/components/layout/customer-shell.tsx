@@ -1,756 +1,577 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard,
-  FolderKanban,
-  CheckSquare,
-  Compass,
-  FileSpreadsheet,
+  Bell,
   BookOpen,
   Building2,
-  Globe,
-  Users,
-  FolderArchive,
-  BarChart3,
-  Settings,
-  HelpCircle,
-  Search,
-  Bell,
+  Check,
   ChevronDown,
+  CreditCard,
+  FolderArchive,
+  FolderKanban,
+  HelpCircle,
+  LayoutDashboard,
+  LogIn,
   Menu,
-  X,
-  LogOut,
-  Building,
+  Search,
+  Settings,
   Sparkles,
-  Palette,
-  Brain,
-  Briefcase,
-  Bot,
-  Code2,
-  ExternalLink,
-  Mail,
+  User,
+  Users,
+  Workflow,
+  X,
 } from 'lucide-react';
-import { CommandPalette, STUDIO_PILLARS, getStudiosByPillar, StudioPillar } from '@aeo-nexus/ui';
-import { UserAvatar } from '../illustrations/dashboard-illustrations';
+import {
+  Avatar,
+  Badge,
+  BrandLogo,
+  BreadcrumbItem,
+  Breadcrumbs,
+  Button,
+  CommandPalette,
+  CommandPaletteItem,
+  DropdownMenu,
+  Modal,
+  ThemeToggle,
+  cn,
+  useFocusTrap,
+} from '@aeo-nexus/ui';
+import { useCustomerPreview } from '../../context/customer-preview-context';
 
-interface NavItem {
-  name: string;
+interface CustomerNavItem {
+  label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
-  badge?: string;
+  badge?: string | number;
 }
 
-const MAIN_NAV: NavItem[] = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'AI Studios', href: '/studios', icon: Sparkles, badge: '28' },
-  { name: 'Projects', href: '/projects', icon: FolderKanban },
-  { name: 'Tasks', href: '/projects', icon: CheckSquare },
-  { name: 'Discover & Research', href: '/discover', icon: Compass },
-  { name: 'Strategic Plans', href: '/plan', icon: FileSpreadsheet },
-  { name: 'Knowledge Hub', href: '/assets', icon: BookOpen },
-  { name: 'Brand & Business', href: '/onboarding/business', icon: Building2 },
-  { name: 'Websites', href: '/build', icon: Globe },
+const WORKSPACE_NAV: CustomerNavItem[] = [
+  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { label: 'AI Studios', href: '/studios', icon: Sparkles, badge: '28' },
+  { label: 'Projects', href: '/projects', icon: FolderKanban },
+  { label: 'Workflows', href: '/workflows', icon: Workflow },
+  { label: 'Assets Library', href: '/assets', icon: FolderArchive },
+  { label: 'Knowledge Base', href: '/knowledge', icon: BookOpen },
 ];
 
-const SECONDARY_NAV: NavItem[] = [
-  { name: 'Team & Members', href: '/team', icon: Users },
-  { name: 'Assets', href: '/assets', icon: FolderArchive },
-  { name: 'Reports', href: '/plan', icon: BarChart3 },
+const ACCOUNT_NAV: CustomerNavItem[] = [
+  { label: 'Notifications', href: '/notifications', icon: Bell },
+  { label: 'Credits & Billing', href: '/billing', icon: CreditCard },
+  { label: 'Team & Members', href: '/team', icon: Users },
+  { label: 'Profile', href: '/profile', icon: User },
+  { label: 'Settings', href: '/settings', icon: Settings },
 ];
 
-const PILLAR_ICONS: Record<StudioPillar, React.ComponentType<{ className?: string }>> = {
-  'Creation': Palette,
-  'Intelligence & Research': Brain,
-  'Operations & Business OS': Briefcase,
-  'Agents & Automation': Bot,
-  'Developer & Integration': Code2,
-};
+const COMMAND_PALETTE_PAGES: CommandPaletteItem[] = [
+  { id: 'cmd-dashboard', label: 'Dashboard', description: 'Workspace overview & quick actions', group: 'Workspace', route: '/dashboard', iconName: 'Briefcase' },
+  { id: 'cmd-studios', label: 'AI Studios Directory', description: 'Explore all 28 canonical AI studios', group: 'Workspace', route: '/studios', iconName: 'Sparkles' },
+  { id: 'cmd-projects', label: 'Projects', description: 'Manage workspace projects & tasks', group: 'Workspace', route: '/projects', iconName: 'Kanban' },
+  { id: 'cmd-workflows', label: 'Workflows', description: 'Visual workflow editor & sample runs', group: 'Workspace', route: '/workflows', iconName: 'Zap' },
+  { id: 'cmd-assets', label: 'Assets & Media Library', description: 'Browse folders, files & upload preview', group: 'Workspace', route: '/assets', iconName: 'Image' },
+  { id: 'cmd-knowledge', label: 'Knowledge Base', description: 'Markdown docs & workspace playbooks', group: 'Workspace', route: '/knowledge', iconName: 'BookOpen' },
+  { id: 'cmd-notifications', label: 'Notifications & Activity', description: 'Workspace alerts & activity stream', group: 'Account', route: '/notifications', iconName: 'Mail' },
+  { id: 'cmd-billing', label: 'Credits & Billing', description: 'Illustrative usage, plans & credit model', group: 'Account', route: '/billing', iconName: 'BarChart2' },
+  { id: 'cmd-team', label: 'Team & Members', description: 'Workspace role matrix & invite preview', group: 'Account', route: '/team', iconName: 'Briefcase' },
+  { id: 'cmd-profile', label: 'Personal Profile', description: 'Profile details, appearance & account preview', group: 'Account', route: '/profile', iconName: 'MessageSquare' },
+  { id: 'cmd-settings', label: 'Workspace Settings', description: 'Workspace profile, notifications & security UI', group: 'Account', route: '/settings', iconName: 'Puzzle' },
+  { id: 'cmd-workspaces', label: 'Switch Workspace', description: 'View all preview workspaces', group: 'Account', route: '/workspaces', iconName: 'Globe' },
+  { id: 'cmd-onboarding', label: 'Onboarding Preview', description: 'Guided workspace setup preview', group: 'Preview', route: '/onboarding', iconName: 'Compass' },
+];
 
-interface WorkspaceItem {
-  id: string;
-  name: string;
-  slug: string;
-  role: string;
+export interface CustomerShellProps {
+  children: React.ReactNode;
+  breadcrumbs?: BreadcrumbItem[];
+  fullBleed?: boolean;
 }
 
-export function CustomerShell({ children }: { children: React.ReactNode }) {
+function isRouteActive(pathname: string, href: string): boolean {
+  if (href === '/dashboard') return pathname === '/dashboard';
+  if (href === '/assets') return pathname === '/assets' || (pathname.startsWith('/assets/') && !pathname.startsWith('/assets/knowledge'));
+  if (href === '/knowledge') return pathname.startsWith('/knowledge') || pathname.startsWith('/assets/knowledge');
+  if (href === '/workflows') return pathname.startsWith('/workflows') || pathname === '/automate';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function CustomerShell({ children, breadcrumbs, fullBleed = false }: CustomerShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const {
+    workspaces,
+    activeWorkspace,
+    switchWorkspace,
+    unreadCount,
+    profile,
+  } = useCustomerPreview();
 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceItem | null>(null);
-  const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>([]);
-  const [userName, setUserName] = useState<string | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [isLoadingAuth, setIsLoadingAuth] = useState<boolean>(true);
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [workspacePickerOpen, setWorkspacePickerOpen] = React.useState(false);
+  const [commandOpen, setCommandOpen] = React.useState(false);
+  const [helpOpen, setHelpOpen] = React.useState(false);
 
-  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [supportModalOpen, setSupportModalOpen] = useState(false);
-  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const drawerRef = React.useRef<HTMLDivElement>(null);
+  const wsMenuRef = React.useRef<HTMLDivElement>(null);
+  const drawerId = React.useId();
 
-  // Keyboard shortcut for Command Palette
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setCommandPaletteOpen((prev) => !prev);
+  useFocusTrap({
+    isOpen: mobileOpen,
+    containerRef: drawerRef,
+    onClose: () => setMobileOpen(false),
+    closeOnEscape: true,
+    lockBodyScroll: true,
+  });
+
+  React.useEffect(() => {
+    setMobileOpen(false);
+    setWorkspacePickerOpen(false);
+  }, [pathname]);
+
+  React.useEffect(() => {
+    if (!workspacePickerOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (wsMenuRef.current && !wsMenuRef.current.contains(e.target as Node)) {
+        setWorkspacePickerOpen(false);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setWorkspacePickerOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [workspacePickerOpen]);
 
-  // Safe authentication and workspace hydration from existing session
-  useEffect(() => {
-    try {
-      if (typeof window === 'undefined') return;
+  const fullName = `${profile.firstName} ${profile.lastName}`.trim();
 
-      const token = localStorage.getItem('aeo_access_token');
-      if (token) {
-        setIsAuthenticated(true);
-
-        const storedUser = localStorage.getItem('aeo_user');
-        if (storedUser) {
-          try {
-            const u = JSON.parse(storedUser);
-            const resolvedName = u.firstName
-              ? `${u.firstName} ${u.lastName || ''}`.trim()
-              : u.email || 'Authenticated User';
-            setUserName(resolvedName);
-          } catch {
-            setUserName('Authenticated User');
-          }
-        }
-
-        const storedWorkspaces = localStorage.getItem('aeo_workspaces');
-        if (storedWorkspaces) {
-          try {
-            const list: WorkspaceItem[] = JSON.parse(storedWorkspaces);
-            if (Array.isArray(list) && list.length > 0) {
-              setWorkspaces(list);
-              const currentId = localStorage.getItem('aeo_active_workspace_id');
-              const current = list.find((w) => w.id === currentId) || list[0];
-              setActiveWorkspace(current);
-              localStorage.setItem('aeo_active_workspace_id', current.id);
-            }
-          } catch {
-            // Ignore corrupted workspace JSON
-          }
-        }
-      } else {
-        setIsAuthenticated(false);
-        setUserName(null);
-        setActiveWorkspace(null);
-      }
-    } catch {
-      // Safe localStorage error handling (private browsing / disabled storage)
-      setIsAuthenticated(false);
-      setUserName(null);
-      setActiveWorkspace(null);
-    } finally {
-      setIsLoadingAuth(false);
-    }
-  }, []);
-
-  const switchWorkspace = (ws: WorkspaceItem) => {
-    try {
-      setActiveWorkspace(ws);
-      localStorage.setItem('aeo_active_workspace_id', ws.id);
-      setWorkspaceMenuOpen(false);
-      router.refresh();
-    } catch {
-      // Safe fallback
-    }
-  };
-
-  const handleLogout = async () => {
-    const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-    try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('aeo_access_token') : null;
-      const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('aeo_refresh_token') : null;
-
-      if (token) {
-        await fetch(`${API_BASE}/auth/logout`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ refreshToken: refreshToken || '' }),
-        }).catch(() => {});
-      }
-    } catch {
-      // Ignore network errors on logout
-    } finally {
-      try {
-        localStorage.removeItem('aeo_access_token');
-        localStorage.removeItem('aeo_refresh_token');
-        localStorage.removeItem('aeo_user');
-        localStorage.removeItem('aeo_workspaces');
-        localStorage.removeItem('aeo_active_workspace_id');
-      } catch {
-        // Safe localStorage error handling
-      }
-      router.push('/login');
-    }
-  };
-
-  const renderNavLinks = (items: NavItem[]) => (
-    <div className="space-y-1">
-      {items.map((item) => {
-        const Icon = item.icon;
-        const isActive =
-          item.href === '/dashboard'
-            ? pathname === '/dashboard'
-            : pathname.startsWith(item.href) && item.href !== '/dashboard';
-
-        return (
-          <Link
-            key={item.name}
-            href={item.href}
-            onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center justify-between px-3.5 py-2.5 text-xs font-medium rounded-xl transition-all duration-150 ${
-              isActive
-                ? 'bg-[#087F75] text-white shadow-xs font-semibold'
-                : 'text-[#667085] hover:bg-[#EFF7F5] hover:text-[#087F75]'
-            }`}
+  const renderWorkspaceSwitcher = (closeDrawer?: () => void) => (
+    <div ref={wsMenuRef} className="relative">
+      <button
+        type="button"
+        aria-expanded={workspacePickerOpen}
+        aria-haspopup="listbox"
+        aria-label="Select active workspace"
+        onClick={() => setWorkspacePickerOpen((prev) => !prev)}
+        className="w-full rounded-xl border border-nexus-border bg-nexus-bg hover:bg-nexus-surface-hover px-3 py-2.5 flex items-center justify-between gap-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary cursor-pointer"
+      >
+        <span className="flex items-center gap-2.5 min-w-0">
+          <span
+            className="w-7 h-7 rounded-lg bg-nexus-mint text-nexus-primary flex items-center justify-center shrink-0"
+            aria-hidden="true"
           >
-            <div className="flex items-center gap-3">
-              <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-[#667085]'}`} />
-              <span>{item.name}</span>
-            </div>
-            {item.badge && (
-              <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-[#EFF7F5] text-[#087F75]'
-                }`}
+            <Building2 className="w-4 h-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold text-nexus-text truncate">
+              {activeWorkspace.name}
+            </span>
+            <span className="block text-[10px] text-nexus-muted truncate">
+              {activeWorkspace.planLabel}
+            </span>
+          </span>
+        </span>
+        <ChevronDown
+          className={cn(
+            'w-4 h-4 text-nexus-muted shrink-0 transition-transform',
+            workspacePickerOpen && 'rotate-180',
+          )}
+          aria-hidden="true"
+        />
+      </button>
+
+      {workspacePickerOpen && (
+        <div
+          role="listbox"
+          aria-label="Preview workspaces"
+          className="absolute left-0 right-0 mt-1.5 z-40 rounded-xl border border-nexus-border bg-nexus-surface p-1.5 shadow-dropdown space-y-0.5"
+        >
+          {workspaces.map((ws) => {
+            const selected = ws.id === activeWorkspace.id;
+            return (
+              <button
+                key={ws.id}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  switchWorkspace(ws.id);
+                  setWorkspacePickerOpen(false);
+                  closeDrawer?.();
+                }}
+                className={cn(
+                  'w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors cursor-pointer',
+                  selected
+                    ? 'bg-nexus-light-teal text-nexus-primary font-semibold'
+                    : 'text-nexus-text hover:bg-nexus-surface-hover',
+                )}
               >
-                {item.badge}
-              </span>
-            )}
-          </Link>
-        );
-      })}
+                <span className="truncate">{ws.name}</span>
+                {selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+              </button>
+            );
+          })}
+          <div className="pt-1 mt-1 border-t border-nexus-border">
+            <Link
+              href="/workspaces"
+              onClick={() => {
+                setWorkspacePickerOpen(false);
+                closeDrawer?.();
+              }}
+              className="block rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-nexus-primary hover:bg-nexus-light-teal transition-colors"
+            >
+              Manage all workspaces →
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderSidebarNav = (closeDrawer?: () => void) => (
+    <nav aria-label="Customer workspace navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <div className="space-y-1">
+        <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-nexus-muted">
+          Workspace
+        </p>
+        <ul className="space-y-0.5">
+          {WORKSPACE_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = isRouteActive(pathname, item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={closeDrawer}
+                  className={cn(
+                    'flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary',
+                    active
+                      ? 'bg-nexus-light-teal text-nexus-primary font-semibold'
+                      : 'text-nexus-muted hover:bg-nexus-surface-hover hover:text-nexus-text',
+                  )}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && (
+                    <Badge variant={active ? 'primary' : 'outline'} size="sm">
+                      {item.badge}
+                    </Badge>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div className="space-y-1">
+        <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-nexus-muted">
+          Account & Governance
+        </p>
+        <ul className="space-y-0.5">
+          {ACCOUNT_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = isRouteActive(pathname, item.href);
+            const badgeVal =
+              item.href === '/notifications' && unreadCount > 0 ? unreadCount : item.badge;
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={closeDrawer}
+                  className={cn(
+                    'flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary',
+                    active
+                      ? 'bg-nexus-light-teal text-nexus-primary font-semibold'
+                      : 'text-nexus-muted hover:bg-nexus-surface-hover hover:text-nexus-text',
+                  )}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {badgeVal !== undefined && (
+                    <Badge variant={item.href === '/notifications' ? 'primary' : 'outline'} size="sm">
+                      {badgeVal}
+                    </Badge>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </nav>
+  );
+
+  const renderSidebarFooter = (closeDrawer?: () => void) => (
+    <div className="p-3 border-t border-nexus-border space-y-2">
+      <div className="rounded-xl border border-nexus-secondary bg-nexus-light-teal/60 px-3 py-2.5 space-y-1">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-semibold text-nexus-primary">Frontend Preview</span>
+          <Badge variant="primary" size="sm">
+            Local
+          </Badge>
+        </div>
+        <p className="text-[11px] text-nexus-muted leading-snug">
+          Isolated local preview data. Backend APIs connect in a later stage.
+        </p>
+      </div>
+      <div className="flex items-center justify-between gap-1">
+        <Link
+          href="/onboarding"
+          onClick={closeDrawer}
+          className="text-xs font-medium text-nexus-muted hover:text-nexus-primary px-2 py-1 rounded-lg transition-colors"
+        >
+          Onboarding
+        </Link>
+        <button
+          type="button"
+          onClick={() => {
+            closeDrawer?.();
+            setHelpOpen(true);
+          }}
+          className="inline-flex items-center gap-1 text-xs font-medium text-nexus-muted hover:text-nexus-primary px-2 py-1 rounded-lg transition-colors cursor-pointer"
+        >
+          <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Help</span>
+        </button>
+      </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFBFA] font-sans antialiased text-[#17212B]">
-      {/* Top Main Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E6EBE9] px-4 lg:px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          {/* Mobile Hamburger Button */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 text-[#667085] hover:text-[#17212B] hover:bg-[#EFF7F5] rounded-lg transition"
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+    <div className="min-h-screen flex flex-col bg-nexus-bg text-nexus-text">
+      {/* Top Navigation Bar */}
+      <header className="sticky top-0 z-30 h-16 border-b border-nexus-border bg-nexus-surface/95 backdrop-blur-sm">
+        <div className="h-full px-4 lg:px-6 flex items-center justify-between gap-3">
+          {/* Left: Hamburger + Brand */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label="Toggle workspace navigation"
+              aria-expanded={mobileOpen}
+              aria-controls={drawerId}
+              className="lg:hidden inline-flex items-center justify-center h-9 w-9 rounded-lg border border-nexus-border bg-nexus-surface text-nexus-text hover:bg-nexus-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary cursor-pointer"
+            >
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            </button>
 
-          {/* Brand Logo */}
-          <Link href="/dashboard" className="flex items-center gap-2.5 select-none" aria-label="AEO Nexus Home">
-            <div className="w-8 h-8 rounded-lg bg-[#EFF7F5] flex items-center justify-center text-[#087F75] shadow-xs">
-              <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5">
-                <path
-                  d="M19.5 3.5C13.5 3.5 8 8 7 14C6.5 17 4 19.5 2 20.5C5 21.5 8.5 20.5 10.5 18.5C15.5 13.5 20.5 9.5 19.5 3.5Z"
-                  fill="#087F75"
-                />
-                <path
-                  d="M7 14L14 7"
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-            <span className="font-bold text-lg tracking-tight text-[#17212B]">AEO Nexus</span>
-          </Link>
-
-          {/* Top Nav Links (Desktop) */}
-          <nav className="hidden md:flex items-center gap-1.5 ml-4" aria-label="Primary navigation">
             <Link
               href="/dashboard"
-              className={`text-xs px-3.5 py-1.5 rounded-full transition ${
-                pathname === '/dashboard'
-                  ? 'bg-[#EFF7F5] text-[#087F75] font-semibold'
-                  : 'text-[#667085] hover:text-[#17212B]'
-              }`}
+              className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary shrink-0"
             >
-              Home
+              <BrandLogo subtitle="Customer Workspace" size="md" />
             </Link>
-            <Link
-              href="/studios"
-              className={`text-xs px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 ${
-                pathname.startsWith('/studios')
-                  ? 'bg-[#EFF7F5] text-[#087F75] font-semibold'
-                  : 'text-[#667085] hover:text-[#17212B]'
-              }`}
+          </div>
+
+          {/* Center: Global Search / Command Palette Trigger */}
+          <div className="hidden md:flex flex-1 max-w-md justify-center">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Open global workspace search (Cmd+K)"
+              className="w-full h-9 rounded-xl border border-nexus-border bg-nexus-bg hover:bg-nexus-surface-hover px-3 flex items-center justify-between gap-2 text-xs text-nexus-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#087F75]" />
-              <span>AI Studios</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#DCEFE9] text-[#087F75] font-bold">
-                28
+              <span className="flex items-center gap-2 truncate">
+                <Search className="w-3.5 h-3.5 text-nexus-primary shrink-0" aria-hidden="true" />
+                <span className="truncate">Search 28 studios, projects, or pages...</span>
               </span>
-            </Link>
-            <Link
-              href="/plan"
-              className={`text-xs px-3 py-1.5 rounded-full transition ${
-                pathname.startsWith('/plan')
-                  ? 'bg-[#EFF7F5] text-[#087F75] font-semibold'
-                  : 'text-[#667085] hover:text-[#17212B]'
-              }`}
+              <kbd className="rounded border border-nexus-border bg-nexus-surface px-1.5 py-0.5 text-[10px] font-mono text-nexus-muted shrink-0">
+                ⌘K
+              </kbd>
+            </button>
+          </div>
+
+          {/* Right: Mobile Search + Theme + Notifications + Profile Menu */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Search workspace"
+              className="md:hidden inline-flex items-center justify-center h-9 w-9 rounded-lg border border-nexus-border bg-nexus-surface text-nexus-muted hover:text-nexus-primary hover:bg-nexus-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary cursor-pointer"
             >
-              Strategic Plans
-            </Link>
+              <Search className="w-4 h-4" aria-hidden="true" />
+            </button>
+
+            <ThemeToggle />
+
             <Link
-              href="/assets"
-              className={`text-xs px-3 py-1.5 rounded-full transition ${
-                pathname.startsWith('/assets')
-                  ? 'bg-[#EFF7F5] text-[#087F75] font-semibold'
-                  : 'text-[#667085] hover:text-[#17212B]'
-              }`}
+              href="/notifications"
+              aria-label={
+                unreadCount > 0
+                  ? `Notifications (${unreadCount} unread)`
+                  : 'Notifications'
+              }
+              className="relative inline-flex items-center justify-center h-9 w-9 rounded-lg border border-nexus-border bg-nexus-surface text-nexus-muted hover:text-nexus-primary hover:bg-nexus-surface-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
             >
-              Knowledge Assets
-            </Link>
-            <Link
-              href="/pricing"
-              className={`text-xs px-3 py-1.5 rounded-full transition ${
-                pathname === '/pricing'
-                  ? 'bg-[#EFF7F5] text-[#087F75] font-semibold'
-                  : 'text-[#667085] hover:text-[#17212B]'
-              }`}
-            >
-              Pricing
-            </Link>
-          </nav>
-        </div>
-
-        {/* Right Section: Command Palette Trigger, Notifications & User Profile */}
-        <div className="flex items-center gap-3">
-          {/* Quick Search Palette Trigger */}
-          <button
-            type="button"
-            onClick={() => setCommandPaletteOpen(true)}
-            aria-label="Open Command Search Dialog (Cmd+K)"
-            className="relative hidden sm:flex items-center w-56 md:w-72 pl-9 pr-3 py-2 text-xs bg-[#FAFBFA] border border-[#E6EBE9] rounded-full text-[#667085] hover:border-[#087F75]/40 hover:bg-[#EFF7F5]/40 transition text-left group"
-          >
-            <Search className="w-4 h-4 text-[#667085] group-hover:text-[#087F75] absolute left-3.5 top-1/2 -translate-y-1/2 transition" />
-            <span className="flex-1 truncate">Search studios, tasks, projects...</span>
-            <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold text-[#667085] bg-white border border-[#E6EBE9] rounded shadow-xs">
-              ⌘K
-            </kbd>
-          </button>
-
-          {/* Notifications Destination Link */}
-          <Link
-            href="/notifications"
-            className="relative p-2 text-[#667085] hover:text-[#17212B] hover:bg-[#EFF7F5] rounded-full transition"
-            aria-label="View notifications and activity"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#087F75] rounded-full ring-2 ring-white" />
-          </Link>
-
-          {/* User Profile Avatar with Popover */}
-          <div className="relative">
-            {isLoadingAuth ? (
-              <div className="w-9 h-9 rounded-full bg-[#E6EBE9] animate-pulse" />
-            ) : isAuthenticated ? (
-              <button
-                onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#087F75] rounded-full"
-                aria-label="User account menu"
-                aria-expanded={userMenuOpen}
-              >
-                <UserAvatar name={userName || 'User'} size={36} />
-              </button>
-            ) : (
-              <Link
-                href="/login"
-                className="text-xs font-semibold px-3 py-1.5 bg-[#087F75] text-white rounded-lg hover:bg-[#06635B] transition"
-              >
-                Sign In
-              </Link>
-            )}
-
-            {userMenuOpen && isAuthenticated && (
-              <div
-                className="absolute right-0 mt-2 w-56 bg-white border border-[#E6EBE9] rounded-2xl shadow-dropdown py-2 z-50 animate-in fade-in-50"
-                role="menu"
-              >
-                <div className="px-4 py-2 border-b border-[#E6EBE9]">
-                  <p className="text-xs font-semibold text-[#17212B] truncate">{userName || 'Account'}</p>
-                  <p className="text-[11px] text-[#667085] truncate">
-                    {activeWorkspace?.name || 'No active workspace'}
-                  </p>
-                </div>
-                <Link
-                  href="/settings"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#667085] hover:bg-[#EFF7F5] hover:text-[#087F75]"
-                  role="menuitem"
+              <Bell className="w-4 h-4" aria-hidden="true" />
+              {unreadCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1 -right-1 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-nexus-primary text-nexus-primary-fg text-[10px] font-bold flex items-center justify-center"
                 >
-                  <Settings className="w-4 h-4" />
-                  <span>Workspace Settings</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-[#D9534F] hover:bg-rose-50 transition text-left"
-                  role="menuitem"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Log out</span>
-                </button>
-              </div>
-            )}
+                  {unreadCount}
+                </span>
+              )}
+            </Link>
+
+            <DropdownMenu
+              triggerLabel="Open account menu"
+              trigger={
+                <span className="inline-flex items-center gap-2 rounded-xl border border-nexus-border bg-nexus-surface hover:bg-nexus-surface-hover pl-1.5 pr-2.5 py-1 transition-colors">
+                  <Avatar name={fullName} size="sm" />
+                  <span className="hidden sm:flex flex-col text-left leading-tight">
+                    <span className="text-xs font-semibold text-nexus-text">{fullName}</span>
+                    <span className="text-[10px] text-nexus-muted">Preview Profile</span>
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-nexus-muted hidden sm:block" aria-hidden="true" />
+                </span>
+              }
+              items={[
+                {
+                  id: 'menu-profile',
+                  label: 'Personal Profile',
+                  icon: <User className="w-4 h-4" />,
+                  onSelect: () => router.push('/profile'),
+                },
+                {
+                  id: 'menu-settings',
+                  label: 'Workspace Settings',
+                  icon: <Settings className="w-4 h-4" />,
+                  onSelect: () => router.push('/settings'),
+                },
+                {
+                  id: 'menu-workspaces',
+                  label: 'Switch Workspace',
+                  icon: <Building2 className="w-4 h-4" />,
+                  onSelect: () => router.push('/workspaces'),
+                },
+                {
+                  id: 'menu-auth-preview',
+                  label: 'Sign In Preview Screen',
+                  icon: <LogIn className="w-4 h-4" />,
+                  onSelect: () => router.push('/login'),
+                },
+              ]}
+            />
           </div>
         </div>
       </header>
 
-      {/* Main Layout Container (Sidebar + Content) */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Sidebar (Desktop) */}
-        <aside
-          className="hidden lg:flex flex-col w-64 bg-white border-r border-[#E6EBE9] p-4 shrink-0 overflow-y-auto"
-          aria-label="Sidebar navigation"
-        >
-          {/* Workspace Selector Card */}
-          <div className="relative mb-6">
-            {activeWorkspace ? (
-              <button
-                type="button"
-                onClick={() => setWorkspaceMenuOpen(!workspaceMenuOpen)}
-                className="w-full flex items-center justify-between p-2.5 rounded-xl border border-[#E6EBE9] bg-[#FAFBFA] hover:bg-[#EFF7F5] hover:border-[#087F75]/40 transition text-left"
-                aria-expanded={workspaceMenuOpen}
-                aria-label="Select active workspace"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#EFF7F5] border border-[#DCEFE9] flex items-center justify-center text-[#087F75] shrink-0 font-bold text-xs">
-                    {activeWorkspace.name.substring(0, 2).toUpperCase()}
-                  </div>
-                  <div className="truncate">
-                    <p className="text-xs font-semibold text-[#17212B] truncate">
-                      {activeWorkspace.name}
-                    </p>
-                    <p className="text-[11px] text-[#667085] truncate">
-                      {activeWorkspace.role || 'Member'}
-                    </p>
-                  </div>
-                </div>
-                <ChevronDown className="w-4 h-4 text-[#667085] shrink-0" />
-              </button>
-            ) : (
-              <div className="p-2.5 rounded-xl border border-dashed border-[#E6EBE9] bg-[#FAFBFA] text-center">
-                <p className="text-xs text-[#667085]">No active workspace</p>
-                <Link
-                  href="/onboarding"
-                  className="inline-block mt-1 text-[11px] font-semibold text-[#087F75] hover:underline"
-                >
-                  + Create Workspace
-                </Link>
-              </div>
-            )}
-
-            {workspaceMenuOpen && (
-              <div
-                className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#E6EBE9] rounded-xl shadow-dropdown p-1.5 z-50 animate-in fade-in-50"
-                role="menu"
-              >
-                {workspaces.length > 0 ? (
-                  workspaces.map((ws) => (
-                    <button
-                      key={ws.id}
-                      type="button"
-                      onClick={() => switchWorkspace(ws)}
-                      className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-lg transition text-left ${
-                        activeWorkspace?.id === ws.id
-                          ? 'bg-[#EFF7F5] text-[#087F75] font-semibold'
-                          : 'hover:bg-[#FAFBFA] text-[#17212B]'
-                      }`}
-                      role="menuitem"
-                    >
-                      <span className="font-medium truncate">{ws.name}</span>
-                      <span className="text-[10px] text-[#667085] uppercase">{ws.role}</span>
-                    </button>
-                  ))
-                ) : (
-                  <div className="px-3 py-2 text-[11px] text-[#667085] text-center">
-                    Single workspace provisioned
-                  </div>
-                )}
-                <Link
-                  href="/onboarding"
-                  onClick={() => setWorkspaceMenuOpen(false)}
-                  className="block px-3 py-2 text-xs text-[#087F75] font-medium hover:bg-[#EFF7F5] rounded-lg mt-1 text-center"
-                >
-                  + Add Workspace
-                </Link>
-              </div>
-            )}
-          </div>
-
-          {/* Primary Navigation Items */}
-          <div className="space-y-6 flex-1">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#667085] px-3 mb-2">
-                Workspace
-              </p>
-              {renderNavLinks(MAIN_NAV)}
-            </div>
-
-            {/* Canonical Studio Pillars Navigation (Derived dynamically from registry) */}
-            <div className="pt-2 border-t border-[#E6EBE9]">
-              <div className="flex items-center justify-between px-3 mb-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#667085]">
-                  Studio Pillars
-                </p>
-                <Link
-                  href="/studios"
-                  className="text-[10px] font-semibold text-[#087F75] hover:underline"
-                >
-                  View All (28)
-                </Link>
-              </div>
-              <div className="space-y-1">
-                {STUDIO_PILLARS.map((pillar) => {
-                  const Icon = PILLAR_ICONS[pillar] || Sparkles;
-                  const count = getStudiosByPillar(pillar).length;
-                  const encodedPillar = encodeURIComponent(pillar);
-                  const isPillarActive =
-                    pathname.startsWith('/studios') &&
-                    typeof window !== 'undefined' &&
-                    window.location.search.includes(encodedPillar);
-
-                  return (
-                    <Link
-                      key={pillar}
-                      href={`/studios?pillar=${encodedPillar}`}
-                      className={`flex items-center justify-between px-3.5 py-2 text-xs font-medium rounded-xl transition-all duration-150 ${
-                        isPillarActive
-                          ? 'bg-[#EFF7F5] text-[#087F75] font-semibold'
-                          : 'text-[#667085] hover:bg-[#EFF7F5] hover:text-[#087F75]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <Icon className="w-3.5 h-3.5 text-[#087F75]" />
-                        <span className="truncate">{pillar}</span>
-                      </div>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#FAFBFA] border border-[#E6EBE9] text-[#667085] font-semibold">
-                        {count}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-[#E6EBE9]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#667085] px-3 mb-2">
-                Management
-              </p>
-              {renderNavLinks(SECONDARY_NAV)}
-            </div>
-          </div>
-
-          {/* Bottom Sidebar Controls */}
-          <div className="pt-4 border-t border-[#E6EBE9] space-y-1">
-            <Link
-              href="/settings"
-              className="flex items-center gap-3 px-3.5 py-2.5 text-xs font-medium text-[#667085] hover:bg-[#EFF7F5] hover:text-[#087F75] rounded-xl transition"
-            >
-              <Settings className="w-4 h-4" />
-              <span>Settings</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => setSupportModalOpen(true)}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-medium text-[#667085] hover:bg-[#EFF7F5] hover:text-[#087F75] rounded-xl transition text-left"
-              aria-label="Open Help and Support Modal"
-            >
-              <HelpCircle className="w-4 h-4" />
-              <span>Help & Support</span>
-            </button>
-          </div>
+      <div className="flex-1 flex min-h-0">
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-nexus-border bg-nexus-surface">
+          <div className="p-3 border-b border-nexus-border">{renderWorkspaceSwitcher()}</div>
+          {renderSidebarNav()}
+          {renderSidebarFooter()}
         </aside>
 
         {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
+        {mobileOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
             <div
-              className="fixed inset-0 bg-black/30 backdrop-blur-xs transition-opacity"
-              onClick={() => setMobileMenuOpen(false)}
+              className="fixed inset-0 bg-nexus-text/50 backdrop-blur-sm"
+              onClick={() => setMobileOpen(false)}
               aria-hidden="true"
             />
-            <div className="relative w-72 max-w-[85vw] bg-white h-full p-4 flex flex-col shadow-xl z-10 overflow-y-auto">
-              <div className="flex items-center justify-between pb-4 border-b border-[#E6EBE9] mb-4">
-                <span className="font-bold text-base text-[#17212B]">AEO Nexus</span>
+            <div
+              id={drawerId}
+              ref={drawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Customer workspace mobile navigation"
+              tabIndex={-1}
+              className="relative z-50 w-72 max-w-[88vw] h-full bg-nexus-surface border-r border-nexus-border shadow-modal flex flex-col outline-none"
+            >
+              <div className="h-16 px-4 flex items-center justify-between border-b border-nexus-border shrink-0">
+                <BrandLogo subtitle="Customer Workspace" size="sm" />
                 <button
                   type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-1.5 text-[#667085] hover:text-[#17212B] rounded-lg"
-                  aria-label="Close menu"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close workspace navigation"
+                  className="inline-flex items-center justify-center h-9 w-9 rounded-lg text-nexus-muted hover:text-nexus-text hover:bg-nexus-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
-
-              <div className="space-y-4 flex-1">
-                {renderNavLinks(MAIN_NAV)}
-
-                {/* Studio Pillars in Mobile Drawer */}
-                <div className="pt-2 border-t border-[#E6EBE9]">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#667085] px-3 mb-2">
-                    Studio Pillars
-                  </p>
-                  <div className="space-y-1">
-                    {STUDIO_PILLARS.map((pillar) => {
-                      const Icon = PILLAR_ICONS[pillar] || Sparkles;
-                      const count = getStudiosByPillar(pillar).length;
-                      return (
-                        <Link
-                          key={pillar}
-                          href={`/studios?pillar=${encodeURIComponent(pillar)}`}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="flex items-center justify-between px-3.5 py-2 text-xs font-medium text-[#667085] hover:bg-[#EFF7F5] rounded-xl"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Icon className="w-3.5 h-3.5 text-[#087F75]" />
-                            <span>{pillar}</span>
-                          </div>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#FAFBFA] border border-[#E6EBE9]">
-                            {count}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-[#E6EBE9]">{renderNavLinks(SECONDARY_NAV)}</div>
+              <div className="p-3 border-b border-nexus-border">
+                {renderWorkspaceSwitcher(() => setMobileOpen(false))}
               </div>
-
-              <div className="pt-4 border-t border-[#E6EBE9] space-y-1">
-                <Link
-                  href="/settings"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-3.5 py-2.5 text-xs font-medium text-[#667085] hover:bg-[#EFF7F5] rounded-xl"
-                >
-                  <Settings className="w-4 h-4" />
-                  <span>Settings</span>
-                </Link>
-                {isAuthenticated ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      handleLogout();
-                    }}
-                    className="w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-medium text-[#D9534F] hover:bg-rose-50 rounded-xl text-left"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    <span>Log out</span>
-                  </button>
-                ) : (
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-medium text-[#087F75] hover:bg-[#EFF7F5] rounded-xl"
-                  >
-                    <span>Sign In</span>
-                  </Link>
-                )}
-              </div>
+              {renderSidebarNav(() => setMobileOpen(false))}
+              {renderSidebarFooter(() => setMobileOpen(false))}
             </div>
           </div>
         )}
 
-        {/* Main Page Workspace Content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#FAFBFA]">
+        {/* Main Workspace Content */}
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={cn(
+            'flex-1 min-w-0 outline-none',
+            fullBleed ? 'p-0' : 'p-4 sm:p-6 lg:p-8',
+          )}
+        >
+          {breadcrumbs && breadcrumbs.length > 0 && !fullBleed && (
+            <div className="max-w-7xl mx-auto mb-4">
+              <Breadcrumbs
+                homeHref="/dashboard"
+                homeLabel="Dashboard"
+                items={breadcrumbs}
+                renderLink={({ href, className, 'aria-label': ariaLabel, children: linkKids }) => (
+                  <Link href={href} className={className} aria-label={ariaLabel}>
+                    {linkKids}
+                  </Link>
+                )}
+              />
+            </div>
+          )}
           {children}
         </main>
       </div>
 
-      {/* Accessible Help & Support Modal */}
-      {supportModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="support-dialog-title"
-        >
-          <div className="bg-white rounded-2xl border border-[#E6EBE9] shadow-xl max-w-md w-full p-6 space-y-4 animate-in fade-in-50 zoom-in-95">
-            <div className="flex items-center justify-between pb-2 border-b border-[#E6EBE9]">
-              <div className="flex items-center gap-2 text-[#087F75]">
-                <HelpCircle className="w-5 h-5" />
-                <h3 id="support-dialog-title" className="text-base font-bold text-[#17212B]">
-                  AEO Nexus Support
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSupportModalOpen(false)}
-                className="p-1 rounded-lg text-[#667085] hover:text-[#17212B]"
-                aria-label="Close support dialog"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-xs text-[#667085] leading-relaxed">
-              Need assistance with your workspace, AI studios, or subscription? Our technical support team is available to assist enterprise and creator accounts.
-            </p>
-
-            <div className="space-y-2 pt-2">
-              <a
-                href="mailto:support@aeonexus.com"
-                className="flex items-center justify-between p-3 rounded-xl border border-[#E6EBE9] bg-[#FAFBFA] hover:bg-[#EFF7F5] hover:border-[#087F75]/40 transition text-xs font-medium text-[#17212B]"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Mail className="w-4 h-4 text-[#087F75]" />
-                  <span>Email Support Desk</span>
-                </div>
-                <span className="text-[11px] text-[#667085]">support@aeonexus.com</span>
-              </a>
-
-              <Link
-                href="/plan"
-                onClick={() => setSupportModalOpen(false)}
-                className="flex items-center justify-between p-3 rounded-xl border border-[#E6EBE9] bg-[#FAFBFA] hover:bg-[#EFF7F5] hover:border-[#087F75]/40 transition text-xs font-medium text-[#17212B]"
-              >
-                <div className="flex items-center gap-2.5">
-                  <ExternalLink className="w-4 h-4 text-[#087F75]" />
-                  <span>Platform Documentation & Roadmap</span>
-                </div>
-                <span className="text-[11px] text-[#087F75]">Browse →</span>
-              </Link>
-            </div>
-
-            <div className="pt-2 text-right">
-              <button
-                type="button"
-                onClick={() => setSupportModalOpen(false)}
-                className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#087F75] text-white hover:bg-[#06635B] transition"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Global Command Palette (Cmd+K / Ctrl+K) */}
+      {/* Global Command Palette */}
       <CommandPalette
-        isOpen={commandPaletteOpen}
-        onClose={() => setCommandPaletteOpen(false)}
-        onNavigate={(path) => router.push(path)}
+        isOpen={commandOpen}
+        onOpen={() => setCommandOpen(true)}
+        onClose={() => setCommandOpen(false)}
+        onNavigate={(route) => router.push(route)}
+        extraItems={COMMAND_PALETTE_PAGES}
       />
+
+      {/* Accessible Help Modal */}
+      <Modal
+        isOpen={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        title="Customer Portal Preview Help"
+        description="Reference notes for exploring the Stage F3 Customer Portal frontend."
+        footer={
+          <Button type="button" variant="primary" size="sm" onClick={() => setHelpOpen(false)}>
+            Close
+          </Button>
+        }
+      >
+        <div className="space-y-3 text-sm text-nexus-muted leading-relaxed">
+          <p>
+            Press <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-nexus-bg border border-nexus-border text-nexus-text">⌘K</kbd> or{' '}
+            <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-nexus-bg border border-nexus-border text-nexus-text">Ctrl+K</kbd> anywhere to jump across all 28 AI Studios and customer portal modules.
+          </p>
+          <p>
+            All data edits (projects, tasks, assets, knowledge docs, workflows, notifications, and
+            profile preferences) are stored in isolated local frontend preview state. Backend API
+            integration is scheduled after frontend program approval.
+          </p>
+        </div>
+      </Modal>
     </div>
   );
 }

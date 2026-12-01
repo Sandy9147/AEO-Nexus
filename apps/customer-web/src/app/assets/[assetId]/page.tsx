@@ -1,158 +1,190 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { FileText, Trash2 } from 'lucide-react';
+import {
+  AlertDialog,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Notification,
+  buttonVariants,
+  useToast,
+} from '@aeo-nexus/ui';
 import { CustomerShell } from '../../../components/layout/customer-shell';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button } from '@aeo-nexus/ui';
-import { AssetDto } from '@aeo-nexus/contracts';
-import { getApiClient } from '../../../lib/api';
+import { useCustomerPreview } from '../../../context/customer-preview-context';
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export default function AssetDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const assetId = params.assetId as string;
+  const assetId = typeof params?.assetId === 'string' ? params.assetId : '';
+  const { assets, folders, projects, deletePreviewAsset } = useCustomerPreview();
+  const { toast } = useToast();
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
 
-  const [asset, setAsset] = useState<AssetDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const asset = assets.find((a) => a.id === assetId);
+  if (!asset) {
+    return (
+      <CustomerShell breadcrumbs={[{ label: 'Assets', href: '/assets' }, { label: 'Not Found' }]}>
+        <EmptyState
+          title="Asset not found"
+          description="Return to the Assets Library to browse local preview files."
+          actionLabel="Back to Assets"
+          onAction={() => router.push('/assets')}
+        />
+      </CustomerShell>
+    );
+  }
 
-  useEffect(() => {
-    const loadAsset = async () => {
-      try {
-        setLoading(true);
-        const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-        if (!workspaceId) return;
-
-        const client = getApiClient();
-        const a = await client.getAsset(workspaceId, assetId);
-        setAsset(a);
-      } catch (err: any) {
-        setError(err.message || 'Failed to load asset details');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (assetId) {
-      loadAsset();
-    }
-  }, [assetId]);
-
-  const handleDelete = async () => {
-    if (!confirm('Are you sure you want to permanently delete this asset?')) return;
-    try {
-      const workspaceId = localStorage.getItem('aeo_active_workspace_id');
-      if (!workspaceId) return;
-
-      const client = getApiClient();
-      await client.deleteAsset(workspaceId, assetId);
-      router.push('/assets/files');
-    } catch (err: any) {
-      alert(err.message || 'Failed to delete asset');
-    }
-  };
-
-  const formatBytes = (bytes: number) => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-  };
+  const folder = folders.find((f) => f.id === asset.folderId);
+  const linkedProjects = projects.filter((p) => asset.projectIds.includes(p.id));
 
   return (
-    <CustomerShell>
-      <div className="p-6 md:p-8 space-y-6 max-w-4xl mx-auto">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs font-semibold text-gray-500">
-          <Link href="/assets" className="text-[#3563F6] hover:underline">
-            Assets
-          </Link>
-          <span>/</span>
-          <Link href="/assets/files" className="text-[#3563F6] hover:underline">
-            Files
-          </Link>
-          <span>/</span>
-          <span className="text-gray-900">{asset?.name || 'Asset'}</span>
+    <CustomerShell
+      breadcrumbs={[
+        { label: 'Assets', href: '/assets' },
+        { label: asset.name },
+      ]}
+    >
+      <div className="max-w-6xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Badge variant="primary" size="sm" className="uppercase">
+                {asset.category}
+              </Badge>
+              <Badge variant="outline" size="sm">
+                Local Preview Asset
+              </Badge>
+            </div>
+            <h1 className="text-2xl font-bold text-nexus-text break-all">{asset.name}</h1>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link href="/assets" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              Back to Library
+            </Link>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Delete Preview</span>
+            </Button>
+          </div>
         </div>
 
-        {error && (
-          <div className="p-4 bg-red-50 text-red-700 border border-red-200 rounded-xl text-sm">
-            {error}
-          </div>
-        )}
+        <Notification variant="info" title="Preview Asset Representation">
+          Binary storage downloads from R2/S3 are disabled during frontend-only development. Future
+          dependency: <code className="font-mono text-xs">GET /workspaces/:id/assets/:assetId/download-url</code>.
+        </Notification>
 
-        {loading ? (
-          <div className="h-64 bg-gray-100 rounded-2xl animate-pulse" />
-        ) : asset ? (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900">
-                  {asset.name}
-                </h1>
-                <p className="text-sm text-gray-500 mt-1">
-                  Stored securely with presigned S3/R2 direct download access.
-                </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Visual Preview Surface */}
+          <Card className="lg:col-span-7 p-8 bg-nexus-bg flex flex-col items-center justify-center text-center min-h-[300px] space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-nexus-mint text-nexus-primary flex items-center justify-center">
+              <FileText className="w-8 h-8" aria-hidden="true" />
+            </div>
+            <div className="space-y-1 max-w-md">
+              <p className="text-sm font-semibold text-nexus-text">{asset.name}</p>
+              <p className="text-xs text-nexus-muted">
+                {asset.mimeType} • {formatBytes(asset.sizeBytes)} • {asset.dimensionsOrDuration}
+              </p>
+              <p className="text-xs text-nexus-muted pt-2 leading-relaxed">{asset.notes}</p>
+            </div>
+          </Card>
+
+          {/* Metadata Panel */}
+          <Card className="lg:col-span-5 p-6 space-y-5">
+            <h2 className="text-base font-semibold text-nexus-text">Asset Metadata</h2>
+            <dl className="space-y-3 text-xs sm:text-sm">
+              <div className="flex justify-between pb-2 border-b border-nexus-border">
+                <dt className="text-nexus-muted">Folder</dt>
+                <dd className="font-medium text-nexus-text">{folder?.name ?? 'Unfiled'}</dd>
               </div>
-              <div className="flex items-center gap-3">
-                <a
-                  href={asset.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 bg-[#3563F6] hover:bg-blue-700 text-white font-medium text-sm rounded-xl inline-block"
-                >
-                  Download / View Asset ↗
-                </a>
-                <Button variant="outline" onClick={handleDelete} className="text-red-600 border-red-200">
-                  Delete
-                </Button>
+              <div className="flex justify-between pb-2 border-b border-nexus-border">
+                <dt className="text-nexus-muted">MIME Type</dt>
+                <dd className="font-mono text-xs text-nexus-text">{asset.mimeType}</dd>
+              </div>
+              <div className="flex justify-between pb-2 border-b border-nexus-border">
+                <dt className="text-nexus-muted">Size</dt>
+                <dd className="font-medium text-nexus-text">{formatBytes(asset.sizeBytes)}</dd>
+              </div>
+              <div className="flex justify-between pb-2 border-b border-nexus-border">
+                <dt className="text-nexus-muted">Specs</dt>
+                <dd className="font-medium text-nexus-text">{asset.dimensionsOrDuration}</dd>
+              </div>
+              <div className="flex justify-between pb-2 border-b border-nexus-border">
+                <dt className="text-nexus-muted">Uploaded By</dt>
+                <dd className="font-medium text-nexus-text">{asset.uploadedBy}</dd>
+              </div>
+              <div className="flex justify-between pb-2 border-b border-nexus-border">
+                <dt className="text-nexus-muted">Registered</dt>
+                <dd className="font-medium text-nexus-text">{asset.uploadedAt}</dd>
+              </div>
+            </dl>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-nexus-muted uppercase tracking-wider">
+                Tags
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {asset.tags.map((tag) => (
+                  <Badge key={tag} variant="secondary" size="sm">
+                    #{tag}
+                  </Badge>
+                ))}
               </div>
             </div>
 
-            <Card className="border border-gray-200/80 rounded-2xl">
-              <CardHeader>
-                <CardTitle className="text-base font-bold text-gray-900">Asset Metadata</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs">
-                <div className="flex justify-between py-2 border-b border-gray-100">
-                  <span className="text-gray-500 font-medium">Folder</span>
-                  <span className="font-semibold text-gray-900">
-                    {asset.folder ? asset.folder.name : 'Root (None)'}
-                  </span>
-                </div>
-                <div className="flex justify-between py-2 border-b border-gray-100">
-                  <span className="text-gray-500 font-medium">File Size</span>
-                  <span className="text-gray-900 font-mono">{formatBytes(asset.sizeBytes)}</span>
-                </div>
-                <div className="flex justify-between py-2 border-b border-gray-100">
-                  <span className="text-gray-500 font-medium">MIME Type</span>
-                  <span className="text-gray-900 font-mono">{asset.mimeType}</span>
-                </div>
-                <div className="flex justify-between py-2 border-b border-gray-100">
-                  <span className="text-gray-500 font-medium">Storage Key</span>
-                  <span className="text-gray-900 font-mono text-[11px] truncate max-w-md">
-                    {asset.storageKey}
-                  </span>
-                </div>
-                <div className="flex justify-between py-2 border-b border-gray-100">
-                  <span className="text-gray-500 font-medium">Uploaded By</span>
-                  <span className="text-gray-900">
-                    {asset.uploadedBy.firstName} {asset.uploadedBy.lastName} ({asset.uploadedBy.email})
-                  </span>
-                </div>
-                <div className="flex justify-between py-2">
-                  <span className="text-gray-500 font-medium">Uploaded At</span>
-                  <span className="text-gray-900">
-                    {new Date(asset.createdAt).toLocaleString()}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        ) : null}
+            {linkedProjects.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-nexus-border">
+                <p className="text-xs font-semibold text-nexus-muted uppercase tracking-wider">
+                  Linked Projects
+                </p>
+                <ul className="space-y-1.5">
+                  {linkedProjects.map((p) => (
+                    <li key={p.id}>
+                      <Link
+                        href={`/projects/${p.id}`}
+                        className="text-xs font-semibold text-nexus-primary hover:underline"
+                      >
+                        {p.name} →
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Card>
+        </div>
       </div>
+
+      <AlertDialog
+        isOpen={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={() => {
+          deletePreviewAsset(asset.id);
+          setDeleteOpen(false);
+          toast({ title: 'Removed from local preview library', variant: 'info' });
+          router.push('/assets');
+        }}
+        title="Remove asset from local preview?"
+        description="This removes the sample record from local frontend state only. No cloud object is deleted."
+        confirmLabel="Remove Preview"
+        variant="danger"
+      />
     </CustomerShell>
   );
 }
