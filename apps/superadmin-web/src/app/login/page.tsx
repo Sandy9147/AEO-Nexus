@@ -1,139 +1,165 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Button, Input, Card, CardHeader, CardContent, CardFooter, Badge } from '@aeo-nexus/ui';
+import * as React from 'react';
+import Link from 'next/link';
+import {
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  Input,
+  Notification,
+  buttonVariants,
+} from '@aeo-nexus/ui';
+import { SuperAdminAuthShell } from '../../components/auth/superadmin-auth-shell';
 
 export default function SuperAdminLoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [mfaCode, setMfaCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [mfaCode, setMfaCode] = React.useState('');
+  const [hardwareAttest, setHardwareAttest] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [validated, setValidated] = React.useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setLoading(true);
-
-    try {
-      const res = await fetch('http://localhost:4000/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const json = await res.json();
-      if (!res.ok || json.success === false) {
-        throw new Error(json?.error?.message || json?.message || 'Invalid superadmin credentials');
-      }
-
-      const platformRole = json.data?.user?.platformRole;
-      if (platformRole !== 'PLATFORM_SUPER_ADMIN') {
-        throw new Error(
-          'Security Violation: This terminal is strictly reserved for Platform Super Administrators.',
-        );
-      }
-
-      if (json.data?.tokens?.accessToken) {
-        sessionStorage.setItem('accessToken', json.data.tokens.accessToken);
-        sessionStorage.setItem('user', JSON.stringify(json.data.user));
-      }
-
-      router.push('/');
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Superadmin access denied');
-    } finally {
-      setLoading(false);
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter a valid superadmin operator email address.');
+      return;
     }
+    if (password.length < 10) {
+      setError('Tier-0 root passwords must be at least 10 characters in this preview.');
+      return;
+    }
+    if (mfaCode.trim() && !/^\d{6}$/.test(mfaCode.trim())) {
+      setError('If provided, the TOTP MFA preview code must be exactly 6 digits.');
+      return;
+    }
+    setError(null);
+    setValidated(true);
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-violet-950 text-violet-400 border border-violet-800 font-mono font-bold text-xl mb-3 shadow-2xl">
-            ⬢
-          </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Superadmin Control Center</h1>
-          <p className="text-sm text-slate-400 mt-1">Global Root Configuration Plane</p>
-        </div>
-
-        <Card className="border border-violet-900/60 bg-slate-900/90 shadow-2xl text-white">
-          <CardHeader className="pb-4 flex flex-row items-center justify-between space-y-0">
-            <div>
-              <h2 className="text-lg font-semibold text-white">Root Authentication</h2>
-              <p className="text-xs text-slate-400">Hardware token / TOTP MFA ready</p>
+    <SuperAdminAuthShell
+      badge="Tier-0 Root Authentication Preview"
+      title="Superadmin Sign-In"
+      subtitle="Restricted exclusively to Tier-0 platform superadmins with hardware MFA enforcement."
+      endpointNote="POST /auth/login + FIDO2/TOTP MFA (PlatformSuperAdminGuard)"
+    >
+      <Card>
+        <CardContent className="p-6">
+          {validated ? (
+            <div className="space-y-4">
+              <Notification
+                variant="success"
+                title="Local validation passed — no real authentication occurred"
+              >
+                Credentials were validated client-side only and were <strong>never</strong> sent to
+                any server. No session cookie, browser token, or root privilege was created.
+              </Notification>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Link
+                  href="/"
+                  className={buttonVariants({ variant: 'primary', className: 'flex-1' })}
+                >
+                  Open Superadmin Preview
+                </Link>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setValidated(false);
+                    setPassword('');
+                    setMfaCode('');
+                  }}
+                >
+                  Reset Form
+                </Button>
+              </div>
             </div>
-            <Badge className="bg-violet-500/20 text-violet-300 border-violet-500/40">Tier 0 Root</Badge>
-          </CardHeader>
-
-          <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-4">
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               {error && (
-                <div className="p-3 text-xs rounded-lg bg-red-950/90 border border-red-800 text-red-300 font-medium">
+                <div
+                  role="alert"
+                  className="rounded-xl bg-nexus-danger-muted text-nexus-danger-text text-xs px-3.5 py-2.5 font-medium"
+                >
                   {error}
                 </div>
               )}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5" htmlFor="email">
-                  Superadmin Email
-                </label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="root@aeonexus.internal"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="bg-slate-950 border-slate-700 text-white placeholder-slate-600"
-                />
-              </div>
+              <Input
+                label="Superadmin Email"
+                type="email"
+                autoComplete="email"
+                placeholder="root@aeonexus.example"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError(null);
+                }}
+                required
+              />
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5" htmlFor="password">
-                  Root Password
-                </label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="bg-slate-950 border-slate-700 text-white placeholder-slate-600"
-                />
-              </div>
-
-              <div>
-                <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-xs font-semibold text-slate-300" htmlFor="mfa">
-                    MFA Security Token (Optional in Dev)
-                  </label>
-                  <span className="text-[10px] text-violet-400 font-mono">TOTP / FIDO2</span>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-nexus-text">Root Password</span>
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-medium text-nexus-primary hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nexus-primary"
+                  >
+                    Recovery procedure?
+                  </Link>
                 </div>
                 <Input
-                  id="mfa"
-                  type="text"
-                  placeholder="000 000"
-                  value={mfaCode}
-                  onChange={(e) => setMfaCode(e.target.value)}
-                  className="bg-slate-950 border-slate-700 text-white placeholder-slate-600 font-mono tracking-widest text-center"
+                  type="password"
+                  aria-label="Root Password"
+                  autoComplete="current-password"
+                  placeholder="At least 10 characters"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  required
                 />
               </div>
-            </CardContent>
 
-            <CardFooter className="flex flex-col gap-3 pt-2">
-              <Button type="submit" disabled={loading} className="w-full bg-[#6554E8] hover:bg-[#5242d4] text-white">
-                {loading ? 'Verifying Credentials...' : 'Authenticate Superadmin'}
+              <Input
+                label="6-Digit MFA Code (Optional in Preview)"
+                type="text"
+                inputMode="numeric"
+                placeholder="123456"
+                hint="Local format check only — hardware FIDO2/TOTP verifies server-side."
+                value={mfaCode}
+                onChange={(e) => {
+                  setMfaCode(e.target.value);
+                  if (error) setError(null);
+                }}
+              />
+
+              <Checkbox
+                label="Verify FIDO2 security key attestation (UI preview only)"
+                checked={hardwareAttest}
+                onChange={(e) => setHardwareAttest(e.target.checked)}
+              />
+
+              <Button type="submit" variant="primary" className="w-full">
+                Validate Root Sign-In Preview
               </Button>
-            </CardFooter>
-          </form>
-        </Card>
-      </div>
-    </div>
+            </form>
+          )}
+
+          <div className="mt-5 pt-4 border-t border-nexus-border flex flex-wrap items-center justify-between gap-2 text-xs text-nexus-muted">
+            <Link href="/access-denied" className="text-nexus-primary hover:underline">
+              Preview Access Denied
+            </Link>
+            <Link href="/session-expired" className="text-nexus-primary hover:underline">
+              Preview Session Expired
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+    </SuperAdminAuthShell>
   );
 }
-
